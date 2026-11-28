@@ -89,23 +89,21 @@ function shrinkImage(file, maxSize) {
   });
 }
 
-// 사진 칸: 사진 있으면 꽉 채우고, 없으면 색 + 기호
-function photoFill(cat, data) {
+// 사진 칸: 사진 있으면 꽉 채우고, 없으면 반투명 + "+" (독은 부문 기호)
+function photoFill(cat, data, symbol = "+") {
   if (data.photo) {
     const bg = el("div", "photo-bg");
     bg.style.backgroundImage = `url("${data.photo}")`;
     return bg;
   }
-  const empty = el("div", "empty-bg", cat.empty);
-  empty.style.setProperty("--c", cat.color);
-  return empty;
+  return el("div", "empty-bg", symbol);
 }
 
 // ----- 위젯 만들기 -----
 function makeWidget(cat) {
   const data = state.cats[cat.id] || {};
   const cap = data.caption || "";
-  const w = el("div", `w w-${cat.type}`);
+  const w = el("div", `w w-${cat.type} glass`);
   w.style.gridArea = cat.area;
   w.style.setProperty("--c", cat.color);
   w.dataset.cat = cat.id; // 누르면 이 부문 편집
@@ -239,7 +237,7 @@ function makeWidget(cat) {
 }
 
 function makeProfile() {
-  const w = el("div", "w dark w-profile");
+  const w = el("div", "w w-profile glass");
   w.style.gridArea = "1 / 1 / 3 / 3";
   w.dataset.cat = "me";
   const top = el("div", "prof-top");
@@ -327,6 +325,76 @@ setInterval(() => {
   }
 }, 10000);
 
+// ----- 유리 위젯 (뒤가 뿌옇게 비치는 효과) -----
+// html2canvas는 backdrop-filter(뒤 흐림)를 못 찍어서,
+// 배경화면을 미리 흐리게 만든 이미지를 위젯 뒤에 "그 위젯 위치만큼" 잘라서 깔아줌
+const blurCache = {}; // 배경화면 번호 → 흐린 이미지 주소
+
+async function makeWallBlur(i) {
+  if (blurCache[i]) return blurCache[i];
+  // 배경화면만 있는 임시 화면을 작게 찍기
+  const tmp = el("div");
+  tmp.style.cssText = `position:fixed;left:-3000px;top:0;width:1280px;height:800px;background:${WALLPAPERS[i]}`;
+  document.body.append(tmp);
+  try {
+    const shot = await html2canvas(tmp, { scale: 0.25, logging: false, backgroundColor: null });
+    // 아주 작게 줄였다가 다시 키우면 부드럽게 흐려짐 (모든 브라우저에서 됨)
+    const small = document.createElement("canvas");
+    small.width = 40;
+    small.height = 25;
+    const sctx = small.getContext("2d");
+    sctx.imageSmoothingQuality = "high";
+    sctx.drawImage(shot, 0, 0, 40, 25);
+    const out = document.createElement("canvas");
+    out.width = 320;
+    out.height = 200;
+    const octx = out.getContext("2d");
+    octx.imageSmoothingQuality = "high";
+    octx.drawImage(small, 0, 0, 320, 200);
+    blurCache[i] = out.toDataURL("image/jpeg", 0.9);
+  } finally {
+    tmp.remove();
+  }
+  return blurCache[i];
+}
+
+// 각 유리 위젯 뒤에 흐린 배경 조각 깔기
+function applyGlass() {
+  const src = blurCache[state.wall];
+  const card = $("card");
+  const box = card.getBoundingClientRect();
+  const scale = box.width / 1280 || 1;
+  const tint = DARK_WALLS.includes(state.wall) ? "rgba(255, 255, 255, 0.12)" : "rgba(255, 255, 255, 0.3)";
+  card.querySelectorAll(".glass").forEach((node) => {
+    if (!src) {
+      node.style.backgroundImage = "";
+      return;
+    }
+    const r = node.getBoundingClientRect();
+    const x = Math.round((r.left - box.left) / scale);
+    const y = Math.round((r.top - box.top) / scale);
+    node.style.backgroundImage = `linear-gradient(${tint}, ${tint}), url("${src}")`;
+    node.style.backgroundSize = "auto, 1280px 800px";
+    node.style.backgroundPosition = `0 0, ${-x}px ${-y}px`;
+    node.style.backgroundRepeat = "no-repeat";
+  });
+}
+
+function refreshGlass() {
+  applyGlass();
+  if (!blurCache[state.wall] && window.html2canvas) {
+    const wall = state.wall;
+    makeWallBlur(wall)
+      .then(() => {
+        if (wall === state.wall) {
+          applyGlass();
+          scheduleImage();
+        }
+      })
+      .catch(() => {}); // 실패하면 그냥 반투명만
+  }
+}
+
 function renderCard() {
   $("card").style.setProperty("--wall", WALLPAPERS[state.wall] || WALLPAPERS[0]);
   renderMenubar();
@@ -335,6 +403,8 @@ function renderCard() {
   widgets.append(makeProfile(), ...CATEGORIES.filter((c) => c.area).map(makeWidget));
 
   renderDock();
+  $("card").classList.toggle("on-dark", DARK_WALLS.includes(state.wall));
+  refreshGlass();
 
   document.querySelectorAll(".swatches button").forEach((b, i) => b.classList.toggle("on", i === state.wall));
   scheduleImage();
@@ -362,12 +432,14 @@ function loadDockIcons() {
   ).then((list) => {
     dockIcons = list.filter(Boolean);
     renderDock();
+    applyGlass();
     scheduleImage();
   });
 }
 
 function renderDock() {
   const dock = $("dock");
+  dock.classList.add("glass");
   dock.innerHTML = "";
   if (dockIcons.length) {
     dockIcons.forEach((src) => {
@@ -383,7 +455,7 @@ function renderDock() {
     if (i === 5) dock.append(el("div", "dock-sep"));
     const icon = el("div", "dock-icon");
     icon.dataset.cat = c.id;
-    icon.append(photoFill(c, state.cats[c.id] || {}));
+    icon.append(photoFill(c, state.cats[c.id] || {}, c.empty));
     dock.append(icon);
   });
 }
@@ -518,7 +590,7 @@ function buildCatSheet(body, c) {
   $("sheetTitle").textContent = c.name;
   if (!c.noPhoto) {
     body.append(
-      photoRow({ current: data.photo, color: c.color, symbol: c.empty, maxSize: 600, save: (src) => setCat(c.id, { photo: src }) })
+      photoRow({ current: data.photo, color: "#f2f2f5", symbol: "+", maxSize: 600, save: (src) => setCat(c.id, { photo: src }) })
     );
   }
   body.append(field(CAP_LABELS[c.id], data.caption, { placeholder: c.hint, onInput: (v) => setCat(c.id, { caption: v }) }));
@@ -624,4 +696,7 @@ buildInputs();
 renderCard();
 loadDockIcons();
 fitPreview();
-document.fonts.ready.then(fitPreview);
+document.fonts.ready.then(() => {
+  fitPreview();
+  applyGlass();
+});
