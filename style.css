@@ -94,52 +94,50 @@ h1 { font-size: 26px; font-weight: 900; letter-spacing: -0.03em; margin: 6px 0; 
 .np-title { margin-top: auto; font-size: 12.5px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .np-artist { font-size: 11px; color: #8e8e93; margin-top: 1px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
-/* 애플뮤직 창 (올해의 노래 + 올해의 앨범) */
-.w-applemusic { background: #fff; border-radius: 14px; display: flex; flex-direction: column; color: #1d1d1f; }
-.am-bar { height: 46px; flex: none; display: flex; align-items: center; gap: 12px; padding: 0 10px 0 14px; background: #f3f2f5; border-bottom: 1px solid #e2e0e6; }
-.am-lights { display: flex; gap: 6px; flex: none; }
-.am-lights i { display: block; width: 11px; height: 11px; border-radius: 50%; }
+/* 애플뮤직 창 (올해의 앨범 + 최애 수록곡) */
+.w-applemusic { background: #fff; border-radius: 18px; display: flex; padding: 6px; color: #1d1d1f; }
+.am-side { width: 86px; flex: none; padding: 8px 6px; background: #f5f5f7; border: 1px solid #ececef; border-radius: 13px; }
+.am-lights { display: flex; gap: 5px; margin: 0 0 9px 3px; }
+.am-lights i { display: block; width: 9px; height: 9px; border-radius: 50%; }
 .am-lights .r { background: #ff5f57; }
 .am-lights .y { background: #febc2e; }
 .am-lights .g { background: #28c840; }
-.am-ctrl { font-size: 13px; letter-spacing: 5px; color: #555; flex: none; }
-.am-lcd { flex: 1; min-width: 0; height: 32px; display: flex; align-items: center; gap: 8px; padding-right: 10px; background: #fff; border: 1px solid #e2e0e6; border-radius: 6px; overflow: hidden; }
-.am-mini { width: 31px; height: 31px; flex: none; position: relative; overflow: hidden; }
-.am-mini .empty-bg { font-size: 14px; }
-.am-lcd-info { flex: 1; min-width: 0; text-align: center; }
-.am-lcd-title { font-size: 11px; font-weight: 800; line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.am-lcd-sub { font-size: 9px; color: #8a8a8e; line-height: 1.2; }
-.am-prog { height: 2px; margin-top: 3px; background: #e2e0e6; overflow: hidden; }
-.am-prog i { display: block; width: 62%; height: 100%; background: #8a8a8e; }
+.am-side-h { font-size: 8.5px; font-weight: 600; color: #a3a3a8; margin: 8px 5px 2px; white-space: nowrap; }
+.am-side-item { font-size: 10.5px; font-weight: 500; padding: 4px 5px; border-radius: 6px; white-space: nowrap; overflow: hidden; }
+.am-side-item.on { background: #e6e6ea; font-weight: 600; }
 
-.am-body { flex: 1; min-height: 0; display: flex; }
-.am-side { width: 78px; flex: none; padding: 8px 5px; background: #f7f6f9; border-right: 1px solid #ecebef; }
-.am-side-h { font-size: 8.5px; font-weight: 700; color: #a3a3a8; margin: 8px 5px 3px; white-space: nowrap; }
-.am-side-h:first-child { margin-top: 2px; }
-.am-side-item { font-size: 10.5px; font-weight: 600; padding: 4px 5px; border-radius: 5px; white-space: nowrap; overflow: hidden; }
-.am-side-item.on { background: #e6e4ea; color: #fa2d48; font-weight: 800; }
-
-.am-main { flex: 1; min-width: 0; padding: 14px 14px 8px; display: flex; flex-direction: column; }
-.am-head { display: flex; gap: 12px; }
-.am-cover { width: 112px; height: 112px; flex: none; position: relative; overflow: hidden; border-radius: 6px; box-shadow: 0 4px 12px rgba(0, 0, 0, 0.18); }
-.am-cover .empty-bg { font-size: 40px; }
-.am-meta { flex: 1; min-width: 0; display: flex; flex-direction: column; justify-content: flex-end; }
-.am-kicker { font-size: 10px; font-weight: 800; color: #fa2d48; }
-.am-album { font-size: 18px; font-weight: 900; line-height: 1.25; margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.am-year { font-size: 10px; color: #8a8a8e; margin-top: 3px; }
+.am-main { flex: 1; min-width: 0; position: relative; overflow: hidden; padding: 6px 8px 0 12px; display: flex; flex-direction: column; }
+.am-head { display: flex; gap: 12px; align-items: flex-end; }
+.am-cover { width: 104px; height: 104px; flex: none; position: relative; overflow: hidden; border-radius: 8px; box-shadow: 0 6px 14px rgba(0, 0, 0, 0.18); }
+.am-cover .empty-bg { font-size: 38px; }
+.am-meta { flex: 1; min-width: 0; }
+.am-kicker { font-size: 10px; font-weight: 700; color: #fa2d48; }
+.am-album { font-size: 17px; font-weight: 800; line-height: 1.25; margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.am-year { font-size: 10px; color: #8a8a8e; margin-top: 2px; }
 .am-btns { display: flex; gap: 6px; margin-top: 8px; }
-.am-btns span { font-size: 10px; font-weight: 800; padding: 4px 10px; border-radius: 6px; background: #fa2d48; color: #fff; }
-.am-btns span + span { background: #f0eff3; color: #fa2d48; }
+.am-btns span { font-size: 10px; font-weight: 600; padding: 5px 12px; border-radius: 999px; background: #f0f0f2; color: #fa2d48; }
 
 .am-tracks { list-style: none; margin-top: 10px; flex: 1; overflow: hidden; }
-.am-tracks li { height: 28px; display: flex; align-items: center; gap: 10px; padding: 0 8px; border-radius: 6px; font-size: 11px; color: #8a8a8e; }
-.am-tracks li:nth-child(odd) { background: #f7f6f9; }
+.am-tracks li { height: 25px; display: flex; align-items: center; gap: 9px; padding: 0 4px; font-size: 11px; color: #8a8a8e; border-bottom: 1px solid #f0f0f2; }
 .am-tracks .no { width: 12px; flex: none; text-align: center; }
 .am-tracks .am-ghost { flex: 1; }
-.am-tracks .am-ghost i { display: block; height: 6px; border-radius: 3px; background: #e6e4ea; }
-.am-tracks .tt { flex: 1; min-width: 0; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.am-tracks .am-ghost i { display: block; height: 6px; border-radius: 3px; background: #ebebef; }
+.am-tracks .tt { flex: 1; min-width: 0; font-weight: 600; color: #1d1d1f; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .am-tracks .time { flex: none; }
-.am-tracks li.on { background: #fa2d48; color: #fff; }
+.am-tracks li.on .no, .am-tracks li.on .time { color: #fa2d48; }
+
+.am-player {
+  position: absolute; left: 8px; right: 4px; bottom: 4px; height: 40px; display: flex; align-items: center; gap: 8px; padding: 0 12px;
+  background: rgba(255, 255, 255, 0.97); border: 1px solid #ececef; border-radius: 20px; box-shadow: 0 4px 14px rgba(0, 0, 0, 0.12);
+}
+.am-ctrl { font-size: 11px; letter-spacing: 4px; flex: none; }
+.am-mini { width: 28px; height: 28px; flex: none; position: relative; overflow: hidden; border-radius: 6px; }
+.am-mini .empty-bg { font-size: 13px; }
+.am-np { flex: 1; min-width: 0; }
+.am-np-title { font-size: 10.5px; font-weight: 700; line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.am-np-sub { font-size: 9px; color: #8a8a8e; line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.am-prog { height: 2px; margin-top: 3px; border-radius: 1px; background: #e5e5ea; overflow: hidden; }
+.am-prog i { display: block; width: 45%; height: 100%; background: #8a8a8e; }
 
 /* 캘린더 (올해의 오프) */
 .w-cal { background: #fff; padding: 10px; display: flex; flex-direction: column; }

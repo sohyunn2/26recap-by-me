@@ -125,56 +125,38 @@ function makeWidget(cat) {
 
   // 애플뮤직 창: 올해의 앨범 + 그 앨범의 최애 수록곡
   if (cat.type === "applemusic") {
-    const albumCat = cat;
-    const album = data;
-    const songTitle = album.favTrack || "최애 수록곡";
+    const fav = data.favTrack || "최애 수록곡";
+    const albumTitle = cap || "앨범 제목";
 
-    // 상단 툴바: 신호등 버튼 + 재생 버튼 + 지금 재생 중 화면
-    const bar = el("div", "am-bar");
+    // 왼쪽: 떠 있는 둥근 사이드바 (맨 위에 창 버튼 3개)
+    const side = el("div", "am-side");
     const lights = el("div", "am-lights");
     lights.append(el("i", "r"), el("i", "y"), el("i", "g"));
-    const lcd = el("div", "am-lcd");
-    const mini = el("div", "am-mini");
-    mini.append(photoFill(albumCat, album));
-    const lcdInfo = el("div", "am-lcd-info");
-    const prog = el("div", "am-prog");
-    prog.append(el("i"));
-    lcdInfo.append(el("p", "am-lcd-title", songTitle), el("p", "am-lcd-sub", "최애 수록곡"), prog);
-    lcd.append(mini, lcdInfo);
-    bar.append(lights, el("div", "am-ctrl", "⏮⏸⏭"), lcd);
-
-    // 왼쪽 사이드바
-    const side = el("div", "am-side");
-    side.append(el("p", "am-side-h", "Apple Music"));
-    ["지금 듣기", "둘러보기", "라디오"].forEach((t) => side.append(el("p", "am-side-item", t)));
+    side.append(lights);
+    ["검색", "홈", "라디오"].forEach((t) => side.append(el("p", "am-side-item", t)));
     side.append(el("p", "am-side-h", "보관함"));
-    ["최근 추가", "아티스트"].forEach((t) => side.append(el("p", "am-side-item", t)));
+    ["최근 추가", "아티스트", "앨범"].forEach((t) => side.append(el("p", "am-side-item", t)));
     side.append(el("p", "am-side-item on", "2026 결산"));
 
-    // 앨범 화면
+    // 오른쪽: 앨범 화면
     const main = el("div", "am-main");
     const head = el("div", "am-head");
     const cover = el("div", "am-cover");
-    cover.append(photoFill(albumCat, album));
+    cover.append(photoFill(cat, data));
     const meta = el("div", "am-meta");
     const btns = el("div", "am-btns");
     btns.append(el("span", "", "▶ 재생"), el("span", "", "⇄ 셔플"));
-    meta.append(
-      el("p", "am-kicker", albumCat.name),
-      el("p", "am-album", album.caption || "앨범 제목"),
-      el("p", "am-year", "2026 · 무한 반복"),
-      btns
-    );
+    meta.append(el("p", "am-kicker", cat.name), el("p", "am-album", albumTitle), el("p", "am-year", "2026 · 무한 반복"), btns);
     head.append(cover, meta);
 
-    // 트랙 목록: 2번 줄이 지금 재생 중인 최애 수록곡
+    // 트랙 목록: ★ 줄이 최애 수록곡 (나머지는 회색 막대)
     const tracks = el("ol", "am-tracks");
-    [["1", "3:12", 58], ["♫", "", 0], ["3", "3:31", 44], ["4", "2:47", 66], ["5", "3:05", 50], ["6", "3:44", 38]].forEach(([no, time, width]) => {
+    [["1", "3:12", 58], ["★", "", 0], ["3", "3:31", 44], ["4", "2:47", 66], ["5", "3:05", 50], ["6", "3:44", 38], ["7", "3:20", 54]].forEach(([no, time, width]) => {
       const li = el("li");
       li.append(el("span", "no", no));
-      if (no === "♫") {
+      if (no === "★") {
         li.className = "on";
-        li.append(el("span", "tt", songTitle), el("span", "time", "♥"));
+        li.append(el("span", "tt", fav), el("span", "time", "♥"));
       } else {
         const ghost = el("span", "am-ghost");
         const line = el("i");
@@ -184,11 +166,19 @@ function makeWidget(cat) {
       }
       tracks.append(li);
     });
-    main.append(head, tracks);
 
-    const body = el("div", "am-body");
-    body.append(side, main);
-    w.append(bar, body);
+    // 아래: 떠 있는 둥근 재생바
+    const player = el("div", "am-player");
+    const mini = el("div", "am-mini");
+    mini.append(photoFill(cat, data));
+    const np = el("div", "am-np");
+    const prog = el("div", "am-prog");
+    prog.append(el("i"));
+    np.append(el("p", "am-np-title", fav), el("p", "am-np-sub", albumTitle), prog);
+    player.append(el("div", "am-ctrl", "⏮⏸⏭"), mini, np);
+
+    main.append(head, tracks, player);
+    w.append(side, main);
   }
 
   // 캘린더 위젯: 사진 + 그 달 달력 + 공연 날짜 빨간 동그라미
