@@ -1,10 +1,16 @@
 // ===== 2026 덕질 연말결산: 맥북 바탕화면 =====
 const $ = (id) => document.getElementById(id);
-const STORAGE_KEY = "otaku-2026-recap";
+
+// ----- 버전 고르기: 주소가 /sports 면 스포츠 버전, 아니면 덕질 버전 -----
+const MODE =
+  location.pathname.replace(/\/+$/, "").endsWith("/sports") || new URLSearchParams(location.search).get("mode") === "sports"
+    ? "sports"
+    : "otaku";
+const STORAGE_KEY = MODE === "sports" ? "sports-2026-recap" : "otaku-2026-recap"; // 버전마다 입력 내용 따로 저장
 
 // 부문 9개: 위젯 종류(type), 위치(area: 줄 시작 / 칸 시작 / 줄 끝 / 칸 끝), 색, 빈 칸 기호
 // 앨범 = 애플뮤직 창(앨범 + 최애 수록곡), 노래 = 작은 Now Playing 위젯
-const CATEGORIES = [
+const OTAKU_CATEGORIES = [
   { id: "fav", name: "올해의 최애", type: "photo", area: "1 / 3 / 4 / 5", color: "#ffc2d1", empty: "♥", hint: "올해의 최애" },
   { id: "song", name: "올해의 노래", type: "nowplaying", area: "4 / 7 / 5 / 8", color: "#ffc9a8", empty: "♪", hint: "올해의 노래" },
   { id: "next", name: "2027 최애 예측", type: "photo", area: "1 / 8 / 4 / 9", color: "#a8dcf0", empty: "?", hint: "내년의 최애" },
@@ -15,6 +21,38 @@ const CATEGORIES = [
   { id: "goods", name: "올해의 굿즈", type: "photo", area: "5 / 7 / 6 / 8", color: "#d9ef9a", empty: "★" },
   { id: "tea", name: "2026 최고의 순간", noCaption: true, type: "memo", area: "4 / 8 / 6 / 9", color: "#fff3a6", empty: "!" },
 ];
+
+// 스포츠 버전: 위젯 모양·위치는 그대로, 이름이랑 힌트만 바꿈
+const SPORTS_LABELS = {
+  fav: { name: "올해의 최애 선수", hint: "선수 이름" },
+  song: { name: "올해의 응원가", hint: "응원가 제목" },
+  next: { name: "2027 기대주", hint: "한줄 코멘트" },
+  album: { name: "올해의 팀 응원가", hint: "플리 제목" },
+  off: { name: "올해의 직관", hint: "예: 우리팀 5 : 3 상대팀" },
+  photo: { name: "올해의 직관 사진", hint: "한줄 코멘트" },
+  fancam: { name: "올해의 명장면", hint: "명장면 한줄" },
+  goods: { name: "올해의 굿즈", hint: "굿즈 이름" },
+  tea: { name: "2026 최고의 경기" },
+};
+const CATEGORIES = MODE === "sports" ? OTAKU_CATEGORIES.map((c) => ({ ...c, ...SPORTS_LABELS[c.id] })) : OTAKU_CATEGORIES;
+
+// 버전마다 다른 문구 (덕질 쪽은 지금 쓰던 그대로)
+const TEXT = {
+  otaku: {
+    title: "2026 덕질 연말결산", file: "덕질연말결산",
+    songTitle: "곡 제목", songArtist: "가수", songArtistLabel: "가수", songArtistHint: "가수 이름",
+    albumTitle: "앨범 제목", albumArtist: "아티스트 이름", albumArtistLabel: "아티스트", favTrackLabel: "최애 수록곡",
+    offEvent: "공연 이름", offDateLabel: "공연 날짜",
+    statLabel: "최애", statField: "최애 수",
+  },
+  sports: {
+    title: "2026 스포츠 연말결산", file: "스포츠연말결산",
+    songTitle: "응원가 제목", songArtist: "선수", songArtistLabel: "선수", songArtistHint: "선수 이름",
+    albumTitle: "플리 제목", albumArtist: "팀 이름", albumArtistLabel: "팀", favTrackLabel: "최애 응원가",
+    offEvent: "경기", offDateLabel: "경기 날짜",
+    statLabel: "직관", statField: "직관 횟수",
+  },
+}[MODE];
 
 // 배경화면: 깔끔한 그라데이션 (마지막 하나는 다크)
 const WALLPAPERS = [
@@ -141,13 +179,13 @@ function makeWidget(cat) {
     const art = el("div", "np-art");
     art.append(photoFill(cat, data));
     top.append(art, el("span", "np-tag tag-chip", "♪ " + cat.name));
-    w.append(top, el("p", "np-title", cap || "곡 제목"), el("p", "np-artist", data.artist || "가수"));
+    w.append(top, el("p", "np-title", cap || TEXT.songTitle), el("p", "np-artist", data.artist || TEXT.songArtist));
   }
 
   // 애플뮤직 창: 올해의 앨범 + 그 앨범의 최애 수록곡
   if (cat.type === "applemusic") {
     const fav = data.favTrack || "1st track";
-    const albumTitle = cap || "앨범 제목";
+    const albumTitle = cap || TEXT.albumTitle;
 
     // 왼쪽: 떠 있는 둥근 사이드바 (맨 위에 창 버튼 3개)
     const side = el("div", "am-side");
@@ -195,7 +233,7 @@ function makeWidget(cat) {
     const np = el("div", "am-np");
     const prog = el("div", "am-prog");
     prog.append(el("i"));
-    np.append(el("p", "am-np-title", fav), el("p", "am-np-sub", data.artist || "아티스트 이름"), prog);
+    np.append(el("p", "am-np-title", fav), el("p", "am-np-sub", data.artist || TEXT.albumArtist), prog);
     const ctrl = el("div", "am-ctrl");
     ["prev", "pause", "next"].forEach((n) => ctrl.append(playerIcon(n)));
     player.append(ctrl, mini, np);
@@ -222,7 +260,7 @@ function makeWidget(cat) {
     }
 
     const ev = el("div", "cal-event");
-    ev.append(el("i"), el("span", "", cap || "공연 이름"));
+    ev.append(el("i"), el("span", "", cap || TEXT.offEvent));
     w.append(el("span", "tag-chip cal-chip", cat.name), photo, date, ev);
   }
 
@@ -269,7 +307,7 @@ function makeProfile() {
   // 옛날 인스타 프로필 숫자처럼
   const filled = CATEGORIES.filter((c) => state.cats[c.id]?.photo || state.cats[c.id]?.caption).length;
   const stats = el("div", "prof-stats");
-  [[filled, "기록"], [loveBattery(), "사랑"], [state.me.favCount || 1, "최애"]].forEach(([n, label]) => {
+  [[filled, "기록"], [loveBattery(), "사랑"], [state.me.favCount || 1, TEXT.statLabel]].forEach(([n, label]) => {
     const box = el("div");
     const num = el("b");
     num.append(n); // 숫자 또는 배터리 그림
@@ -557,6 +595,7 @@ const CAP_LABELS = {
   fav: "한줄 코멘트", song: "곡 제목", next: "한줄 코멘트", album: "앨범 제목", off: "공연 이름",
   photo: "한줄 코멘트", fancam: "직캠 제목", goods: "굿즈 이름", tea: "최고의 순간 작성",
 };
+if (MODE === "sports") Object.assign(CAP_LABELS, { fav: "한줄 코멘트", song: "응원가 제목", album: "플리 제목", off: "경기 결과", fancam: "명장면 한줄" });
 
 function setCat(id, patch) {
   state.cats[id] = { ...state.cats[id], ...patch };
@@ -726,7 +765,7 @@ function buildCatSheet(body, c) {
   if (c.id === "off") {
     picker = datePicker(data.date, (v) => setCat(c.id, { date: v }));
     dateField = el("div", "sheet-field");
-    dateField.append(el("span", "", "공연 날짜"), picker.node);
+    dateField.append(el("span", "", TEXT.offDateLabel), picker.node);
   }
   const onFile =
     c.id === "off"
@@ -753,11 +792,11 @@ function buildCatSheet(body, c) {
     body.append(field(CAP_LABELS[c.id], data.caption, { placeholder: c.hint, onInput: (v) => setCat(c.id, { caption: v }) }));
   }
   if (c.id === "song") {
-    body.append(field("가수", data.artist, { placeholder: "가수 이름", onInput: (v) => setCat(c.id, { artist: v }) }));
+    body.append(field(TEXT.songArtistLabel, data.artist, { placeholder: TEXT.songArtistHint, onInput: (v) => setCat(c.id, { artist: v }) }));
   }
   if (c.id === "album") {
-    body.append(field("아티스트", data.artist, { placeholder: "아티스트 이름", onInput: (v) => setCat(c.id, { artist: v }) }));
-    body.append(field("최애 수록곡", data.favTrack, { placeholder: "1st track", onInput: (v) => setCat(c.id, { favTrack: v }) }));
+    body.append(field(TEXT.albumArtistLabel, data.artist, { placeholder: TEXT.albumArtist, onInput: (v) => setCat(c.id, { artist: v }) }));
+    body.append(field(TEXT.favTrackLabel, data.favTrack, { placeholder: "1st track", onInput: (v) => setCat(c.id, { favTrack: v }) }));
     body.append(field("플리 이름", data.playlist, { placeholder: "my playlist", onInput: (v) => setCat(c.id, { playlist: v }) }));
   }
   if (dateField) body.append(dateField);
@@ -768,7 +807,7 @@ function buildMeSheet(body) {
   body.append(
     photoRow({ current: state.me.photo, color: "#d6d6d6", symbol: "", fallback: DEFAULT_ME, round: true, maxSize: 300, save: (src) => setMe({ photo: src }) }),
     field("닉네임", state.me.nick, { placeholder: "닉네임", max: 12, onInput: (v) => setMe({ nick: v }) }),
-    field("최애 수", state.me.favCount, {
+    field(TEXT.statField, state.me.favCount, {
       placeholder: "1",
       max: 3,
       inputMode: "numeric",
@@ -829,7 +868,7 @@ $("saveBtn").addEventListener("click", async () => {
     toast("이미지를 못 만들었어, 한 번 더 눌러줘");
     return;
   }
-  const fileName = `2026_덕질연말결산${state.me.nick ? "_" + state.me.nick : ""}.png`;
+  const fileName = `2026_${TEXT.file}${state.me.nick ? "_" + state.me.nick : ""}.png`;
   const file = new File([blob], fileName, { type: "image/png" });
 
   // 폰: 공유 창 → "이미지 저장" 누르면 사진첩에 저장됨
@@ -860,6 +899,8 @@ $("resetBtn").addEventListener("click", () => {
 });
 
 // ----- 시작 -----
+document.title = TEXT.title;
+document.querySelector("h1").textContent = TEXT.title;
 buildInputs();
 renderCard();
 loadDockIcons();

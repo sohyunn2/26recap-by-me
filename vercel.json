@@ -1,0 +1,4 @@
+{
+  "trailingSlash": false,
+  "rewrites": [{ "source": "/sports", "destination": "/index.html" }]
+}
