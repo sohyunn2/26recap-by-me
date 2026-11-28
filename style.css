@@ -72,6 +72,14 @@ h1 { font-size: 26px; font-weight: 500; letter-spacing: -0.03em; margin: 6px 0; 
 .w-photo > .empty-bg { background: none; font-size: 54px; }
 
 /* 사진형 위젯 (최애, 사진, 굿즈) */
+/* 부문 이름 알약 라벨 (사진 위젯 라벨이랑 같은 모양) */
+.tag-chip {
+  display: inline-block; font-size: 11px; font-weight: 400; color: #fff; white-space: nowrap;
+  background: rgba(0, 0, 0, 0.3); padding: 4px 9px; border-radius: 999px;
+}
+.tag-chip .pin { margin-right: 5px; }
+.am-chip { position: absolute; top: 12px; right: 12px; z-index: 2; }
+.cal-chip { position: absolute; top: 16px; left: 16px; z-index: 2; }
 .w-photo .chip {
   position: absolute; left: 12px; top: 12px; z-index: 2; font-size: 11px; font-weight: 400; color: #fff;
   background: rgba(0, 0, 0, 0.3); padding: 4px 9px; border-radius: 999px;
@@ -92,7 +100,8 @@ h1 { font-size: 26px; font-weight: 500; letter-spacing: -0.03em; margin: 6px 0; 
 .prof-nick { font-size: 20px; font-weight: 500; }
 .prof-handle { font-size: 13px; opacity: 0.6; margin-top: 2px; }
 .prof-stats { display: grid; grid-template-columns: repeat(3, 1fr); margin-top: 16px; text-align: center; border-top: 1px solid var(--g-line); padding-top: 12px; }
-.prof-stats b { display: block; font-size: 20px; font-weight: 500; }
+.prof-stats b { display: flex; align-items: center; justify-content: center; height: 26px; font-size: 20px; font-weight: 500; } /* 숫자·배터리 칸 높이 통일 */
+.love-batt { display: block; width: 40px; height: 20px; position: relative; left: 5px; } /* 꼭지 빼고 몸통이 가운데 오게 */
 .prof-stats span { font-size: 11px; opacity: 0.6; }
 .prof-quote { margin-top: auto; font-size: 14px; font-weight: 400; opacity: 0.85; }
 
@@ -101,7 +110,7 @@ h1 { font-size: 26px; font-weight: 500; letter-spacing: -0.03em; margin: 6px 0; 
 .np-top { display: flex; justify-content: space-between; align-items: flex-start; }
 .np-art { width: 50px; height: 50px; border-radius: 8px; position: relative; overflow: hidden; flex: none; box-shadow: 0 2px 6px rgba(0, 0, 0, 0.15); }
 .np-art .empty-bg { font-size: 22px; }
-.np-tag { font-size: 9px; font-weight: 400; color: var(--g-sub); white-space: nowrap; }
+.w-nowplaying .np-tag { font-size: 9.5px; padding: 3px 7px; }
 .np-title { margin-top: auto; font-size: 12.5px; font-weight: 300; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .np-artist { font-size: 11px; color: var(--g-sub); margin-top: 1px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
@@ -173,7 +182,7 @@ h1 { font-size: 26px; font-weight: 500; letter-spacing: -0.03em; margin: 6px 0; 
 
 /* 메모 (올해의 떡밥) */
 .w-memo { padding: 14px 14px; }
-.w-memo .w-label { opacity: 0.7; }
+.w-memo > .tag-chip { position: relative; z-index: 2; }
 .memo-text { font-size: 16px; font-weight: 400; line-height: 1.4; max-height: 112px; overflow: hidden; margin-top: 8px; color: var(--g-ink); word-break: keep-all; }
 .w-memo > .empty-bg { background: none; font-size: 54px; }
 .memo-lines { position: absolute; left: 14px; right: 14px; bottom: 14px; height: 30px; border-top: 1px dashed var(--g-line); border-bottom: 1px dashed var(--g-line); }
@@ -181,7 +190,7 @@ h1 { font-size: 26px; font-weight: 500; letter-spacing: -0.03em; margin: 6px 0; 
 .w-memo.has-photo { padding: 0; display: flex; flex-direction: column; }
 .memo-pic { flex: 1; position: relative; overflow: hidden; }
 .memo-foot { height: 40px; flex: none; display: flex; align-items: center; gap: 8px; padding: 0 16px; }
-.memo-foot .tag { font-size: 11px; font-weight: 400; color: var(--g-sub); flex: none; }
+.memo-foot .tag-chip { flex: none; }
 .memo-foot .txt { font-size: 13px; font-weight: 300; color: var(--g-ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
 /* 독 */

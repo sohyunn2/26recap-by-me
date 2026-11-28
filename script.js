@@ -101,6 +101,13 @@ function photoFill(cat, data, symbol = "+") {
   return el("div", "empty-bg", symbol);
 }
 
+// 압정 + 이름 라벨 (압정이랑 글자 사이 간격 확실하게)
+function pinChip(name) {
+  const chip = el("span", "tag-chip");
+  chip.append(el("span", "pin", "📌"), document.createTextNode(name));
+  return chip;
+}
+
 // ----- 위젯 만들기 -----
 function makeWidget(cat) {
   const data = state.cats[cat.id] || {};
@@ -119,13 +126,13 @@ function makeWidget(cat) {
     const top = el("div", "np-top");
     const art = el("div", "np-art");
     art.append(photoFill(cat, data));
-    top.append(art, el("span", "np-tag", "♪ " + cat.name));
+    top.append(art, el("span", "np-tag tag-chip", "♪ " + cat.name));
     w.append(top, el("p", "np-title", cap || "곡 제목"), el("p", "np-artist", data.artist || "가수"));
   }
 
   // 애플뮤직 창: 올해의 앨범 + 그 앨범의 최애 수록곡
   if (cat.type === "applemusic") {
-    const fav = data.favTrack || "최애 수록곡";
+    const fav = data.favTrack || "1st track";
     const albumTitle = cap || "앨범 제목";
 
     // 왼쪽: 떠 있는 둥근 사이드바 (맨 위에 창 버튼 3개)
@@ -146,7 +153,7 @@ function makeWidget(cat) {
     const meta = el("div", "am-meta");
     const btns = el("div", "am-btns");
     btns.append(el("span", "", "▶ 재생"), el("span", "", "⇄ 셔플"));
-    meta.append(el("p", "am-kicker", cat.name), el("p", "am-album", albumTitle), el("p", "am-year", "2026 · 무한 반복"), btns);
+    meta.append(el("p", "am-kicker", data.playlist || "my playlist"), el("p", "am-album", albumTitle), el("p", "am-year", "2026 · 무한 반복"), btns);
     head.append(cover, meta);
 
     // 트랙 목록: ★ 줄이 최애 수록곡 (나머지는 회색 막대)
@@ -174,11 +181,12 @@ function makeWidget(cat) {
     const np = el("div", "am-np");
     const prog = el("div", "am-prog");
     prog.append(el("i"));
-    np.append(el("p", "am-np-title", fav), el("p", "am-np-sub", albumTitle), prog);
+    np.append(el("p", "am-np-title", fav), el("p", "am-np-sub", data.artist || "아티스트 이름"), prog);
     player.append(el("div", "am-ctrl", "⏮⏸⏭"), mini, np);
 
     main.append(head, tracks, player);
-    w.append(side, main);
+    // 오른쪽 위 부문 이름 알약 (다른 위젯이랑 같은 12px 여백)
+    w.append(side, main, el("span", "tag-chip am-chip", cat.name));
   }
 
   // 캘린더 위젯: 사진 + 그 달 달력 + 공연 날짜 빨간 동그라미
@@ -192,7 +200,7 @@ function makeWidget(cat) {
     photo.append(photoFill(cat, data));
 
     const head = el("div", "cal-head");
-    head.append(el("p", "cal-month", `${m}월`), el("p", "cal-kicker", cat.name));
+    head.append(el("p", "cal-month", `${m}월`));
 
     const grid = el("div", "cal-grid");
     ["일", "월", "화", "수", "목", "금", "토"].forEach((t) => grid.append(el("span", "cal-dow", t)));
@@ -208,7 +216,7 @@ function makeWidget(cat) {
 
     const ev = el("div", "cal-event");
     ev.append(el("i"), el("span", "", cap || "공연 이름"));
-    w.append(photo, head, grid, ev);
+    w.append(el("span", "tag-chip cal-chip", cat.name), photo, head, grid, ev);
   }
 
   if (cat.type === "video") {
@@ -225,16 +233,28 @@ function makeWidget(cat) {
       const pic = el("div", "memo-pic");
       pic.append(photoFill(cat, data));
       const foot = el("div", "memo-foot");
-      foot.append(el("span", "tag", "📌 " + cat.name), el("span", "txt", cap));
+      foot.append(pinChip(cat.name), el("span", "txt", cap));
       w.append(pic, foot);
     } else if (cap) {
-      w.append(el("p", "w-label", "📌 " + cat.name), el("p", "memo-text", cap), el("div", "memo-lines"));
+      w.append(pinChip(cat.name), el("p", "memo-text", cap), el("div", "memo-lines"));
     } else {
       // 비어 있으면 다른 위젯처럼 가운데 큰 +
-      w.append(el("p", "w-label", "📌 " + cat.name), el("div", "empty-bg", "+"));
+      w.append(pinChip(cat.name), el("div", "empty-bg", "+"));
     }
   }
   return w;
+}
+
+// 사랑: 꽉 찬 가로 배터리 + 하트
+function loveBattery() {
+  const dark = DARK_WALLS.includes(state.wall);
+  const c = dark ? "#ffffff" : "#1d1d1f";
+  const bg = dark ? "#1d1d1f" : "#ffffff";
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="88" height="44" viewBox="0 0 44 22"><rect x="1" y="2" width="37" height="18" rx="5" fill="none" stroke="${c}" stroke-opacity="0.45" stroke-width="1.5"/><rect x="3.5" y="4.5" width="32" height="13" rx="3" fill="${c}"/><rect x="39.5" y="8" width="2.5" height="6" rx="1.2" fill="${c}" fill-opacity="0.45"/><path d="M19.5 15.2s-4.6-2.8-4.6-5.8c0-1.5 1.1-2.6 2.5-2.6.9 0 1.7.5 2.1 1.2.4-.7 1.2-1.2 2.1-1.2 1.4 0 2.5 1.1 2.5 2.6 0 3-4.6 5.8-4.6 5.8z" fill="${bg}"/></svg>`;
+  const img = el("img", "love-batt");
+  img.src = "data:image/svg+xml;utf8," + encodeURIComponent(svg);
+  img.alt = "";
+  return img;
 }
 
 function makeProfile() {
@@ -251,9 +271,11 @@ function makeProfile() {
   // 옛날 인스타 프로필 숫자처럼
   const filled = CATEGORIES.filter((c) => state.cats[c.id]?.photo || state.cats[c.id]?.caption).length;
   const stats = el("div", "prof-stats");
-  [[filled, "기록"], ["∞", "사랑"], [1, "최애"]].forEach(([n, label]) => {
+  [[filled, "기록"], [loveBattery(), "사랑"], [state.me.favCount || 1, "최애"]].forEach(([n, label]) => {
     const box = el("div");
-    box.append(el("b", "", n), el("span", "", label));
+    const num = el("b");
+    num.append(n); // 숫자 또는 배터리 그림
+    box.append(num, el("span", "", label));
     stats.append(box);
   });
   w.append(top, stats, el("p", "prof-quote", state.me.quote ? `“${state.me.quote}”` : "“올해 한마디”"));
@@ -728,7 +750,9 @@ function buildCatSheet(body, c) {
     body.append(field("가수", data.artist, { placeholder: "가수 이름", onInput: (v) => setCat(c.id, { artist: v }) }));
   }
   if (c.id === "album") {
-    body.append(field("최애 수록곡", data.favTrack, { placeholder: "이 앨범에서 제일 좋아하는 곡", onInput: (v) => setCat(c.id, { favTrack: v }) }));
+    body.append(field("아티스트", data.artist, { placeholder: "아티스트 이름", onInput: (v) => setCat(c.id, { artist: v }) }));
+    body.append(field("최애 수록곡", data.favTrack, { placeholder: "1st track", onInput: (v) => setCat(c.id, { favTrack: v }) }));
+    body.append(field("플리 이름", data.playlist, { placeholder: "my playlist", onInput: (v) => setCat(c.id, { playlist: v }) }));
   }
   if (dateField) body.append(dateField);
 }
@@ -738,6 +762,16 @@ function buildMeSheet(body) {
   body.append(
     photoRow({ current: state.me.photo, color: "#d6d6d6", symbol: "", fallback: DEFAULT_ME, round: true, maxSize: 300, save: (src) => setMe({ photo: src }) }),
     field("닉네임", state.me.nick, { placeholder: "닉네임", max: 12, onInput: (v) => setMe({ nick: v }) }),
+    field("최애 수", state.me.favCount, {
+      placeholder: "1",
+      max: 3,
+      inputMode: "numeric",
+      onInput: (v, input) => {
+        const n = v.replace(/[^0-9]/g, "");
+        input.value = n;
+        setMe({ favCount: n });
+      },
+    }),
     field("트위터 아이디", state.me.handle, { placeholder: "@포함", max: 20, onInput: (v) => setMe({ handle: v }) }),
     field("바이오", state.me.quote, { placeholder: "하고 싶은 말을 적어주세요", max: 20, onInput: (v) => setMe({ quote: v }) })
   );
