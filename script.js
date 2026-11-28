@@ -46,7 +46,7 @@ const TEXT = {
     statLabel: "최애", statField: "최애 수",
   },
   sports: {
-    title: "2026 스포츠 연말결산", file: "스포츠연말결산",
+    title: "2026 공놀이 연말결산", file: "공놀이연말결산",
     songTitle: "응원가 제목", songArtist: "선수", songArtistLabel: "선수", songArtistHint: "선수 이름",
     albumTitle: "플리 제목", albumArtist: "팀 이름", albumArtistLabel: "팀", favTrackLabel: "최애 응원가",
     offEvent: "경기", offDateLabel: "경기 날짜",
