@@ -189,34 +189,25 @@ function makeWidget(cat) {
     w.append(side, main, el("span", "tag-chip am-chip", cat.name));
   }
 
-  // 캘린더 위젯: 사진 + 그 달 달력 + 공연 날짜 빨간 동그라미
+  // 캘린더 위젯: 사진 + 공연 날짜 (요일 / 큰 날짜 / 2026년 몇 월) + 공연 이름
   if (cat.type === "cal") {
-    const picked = Boolean(data.date);
-    const today = new Date();
-    const [y, m, d] = picked
-      ? data.date.split("-").map(Number)
-      : [today.getFullYear(), today.getMonth() + 1, today.getDate()];
     const photo = el("div", "cal-photo");
     photo.append(photoFill(cat, data));
 
-    const head = el("div", "cal-head");
-    head.append(el("p", "cal-month", `${m}월`));
-
-    const grid = el("div", "cal-grid");
-    ["일", "월", "화", "수", "목", "금", "토"].forEach((t) => grid.append(el("span", "cal-dow", t)));
-    const first = new Date(y, m - 1, 1).getDay();
-    const days = new Date(y, m, 0).getDate();
-    for (let i = 0; i < first; i++) grid.append(el("span"));
-    for (let day = 1; day <= days; day++) {
-      const cell = el("span", "cal-day");
-      const num = el("b", day === d ? (picked ? "pick" : "today") : "", String(day));
-      cell.append(num);
-      grid.append(cell);
+    const date = el("div", "cal-date");
+    if (data.date) {
+      const [y, m, d] = data.date.split("-").map(Number);
+      const dow = "일월화수목금토"[new Date(y, m - 1, d).getDay()] + "요일";
+      date.append(el("p", "cal-dow", dow), el("p", "cal-num", String(d)), el("p", "cal-ym", `${y}년 ${m}월`));
+    } else {
+      // 날짜 안 골랐을 때
+      date.classList.add("empty");
+      date.append(el("p", "cal-dow", "요일"), el("p", "cal-num", "–"), el("p", "cal-ym", "2026년 –월"));
     }
 
     const ev = el("div", "cal-event");
     ev.append(el("i"), el("span", "", cap || "공연 이름"));
-    w.append(el("span", "tag-chip cal-chip", cat.name), photo, head, grid, ev);
+    w.append(el("span", "tag-chip cal-chip", cat.name), photo, date, ev);
   }
 
   if (cat.type === "video") {
