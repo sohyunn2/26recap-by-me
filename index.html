@@ -12,7 +12,7 @@
     <header>
       <p class="eyebrow">made by @puppycollecto</p>
       <h1>2026 덕질 연말결산</h1>
-      <p class="desc">올해 내 덕질을 맥북 바탕화면 한 장으로. 칸을 채우면 위 화면에 바로 들어가요</p>
+      <p class="desc">올해 내 덕질을 맥북 바탕화면 한 장으로.<br>화면 속 위젯을 눌러서 사진이랑 글을 넣어줘요</p>
     </header>
 
     <!-- 미리보기 (가로 1280px 화면을 폭에 맞게 줄여서 보여줌) -->
@@ -37,28 +37,18 @@
       <div class="swatches" id="swatches"></div>
     </section>
 
-    <section class="panel">
-      <h3>나</h3>
-      <div class="me-edit">
-        <label class="photo-pick round">
-          <input type="file" accept="image/*" id="mePhotoInput" hidden>
-          <img id="mePhotoPreview" alt="">
-          <small>프사</small>
-        </label>
-        <div class="me-fields">
-          <input type="text" id="nickInput" maxlength="12" placeholder="닉네임">
-          <input type="text" id="handleInput" maxlength="20" placeholder="트위터 아이디 (예: @puppycollecto)">
-          <input type="text" id="quoteInput" maxlength="20" placeholder="올해 한마디">
-        </div>
-      </div>
-    </section>
-
-    <section class="panel">
-      <h3>부문별 위젯</h3>
-      <p class="hint">네모를 눌러서 사진을 넣고, 코멘트는 짧게 써줘요</p>
-      <ol class="cat-list" id="catList"></ol>
-    </section>
   </main>
+
+  <!-- 위젯 눌렀을 때 뜨는 편집 창 -->
+  <div class="sheet" id="sheet">
+    <div class="sheet-panel" role="dialog" aria-modal="true" aria-labelledby="sheetTitle">
+      <div class="sheet-head">
+        <h3 id="sheetTitle"></h3>
+        <button type="button" class="sheet-done" id="sheetDone">완료</button>
+      </div>
+      <div class="sheet-body" id="sheetBody"></div>
+    </div>
+  </div>
 
   <div id="toast" class="toast"></div>
 

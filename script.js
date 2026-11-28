@@ -12,18 +12,22 @@ const CATEGORIES = [
   { id: "off", name: "올해의 오프", type: "cal", area: "4 / 5 / 6 / 6", color: "#ffe08f", empty: "✦", hint: "공연 이름" },
   { id: "photo", name: "올해의 사진", type: "photo", area: "3 / 1 / 6 / 3", color: "#a8e6c4", empty: "▣", hint: "한줄 코멘트" },
   { id: "fancam", name: "올해의 직캠", type: "video", area: "4 / 3 / 6 / 5", color: "#b5c4f7", empty: "▶", hint: "직캠 제목" },
-  { id: "spend", name: "올해의 소비", type: "battery", area: "4 / 6 / 5 / 7", color: "#ffb3b3", empty: "₩", hint: "예: ₩1,240,000" },
+  { id: "spend", name: "올해의 소비", noPhoto: true, type: "battery", area: "4 / 6 / 5 / 7", color: "#ffb3b3", empty: "₩", hint: "예: ₩1,240,000" },
   { id: "goods", name: "올해의 굿즈", type: "photo", area: "5 / 6 / 6 / 7", color: "#d9ef9a", empty: "★", hint: "굿즈 이름" },
   { id: "tea", name: "올해의 떡밥", type: "memo", area: "4 / 7 / 6 / 9", color: "#fff3a6", empty: "!", hint: "예: 입대 발표" },
 ];
 
-// 배경화면
+// 배경화면: 깔끔한 그라데이션 (마지막 하나는 다크)
 const WALLPAPERS = [
-  "linear-gradient(135deg, #ffd1dc 0%, #ffb3c7 50%, #f6a3c0 100%)",
-  "linear-gradient(135deg, #c9b6ef 0%, #e8c3e6 55%, #f7c6d3 100%)",
+  "radial-gradient(circle at 15% 20%, #eef4ff 0%, rgba(238, 244, 255, 0) 45%), radial-gradient(circle at 85% 85%, #86aeea 0%, rgba(134, 174, 234, 0) 55%), linear-gradient(160deg, #d3e3fb 0%, #a8c5ef 100%)",
+  "radial-gradient(circle at 15% 20%, #fff0f4 0%, rgba(255, 240, 244, 0) 45%), radial-gradient(circle at 85% 85%, #ef9fb8 0%, rgba(239, 159, 184, 0) 55%), linear-gradient(160deg, #fcdbe5 0%, #f2b9cc 100%)",
+  "radial-gradient(circle at 15% 20%, #f4efff 0%, rgba(244, 239, 255, 0) 45%), radial-gradient(circle at 85% 85%, #aa96e6 0%, rgba(170, 150, 230, 0) 55%), linear-gradient(160deg, #e2d8fb 0%, #c3b2f0 100%)",
+  "radial-gradient(circle at 15% 20%, #effcf6 0%, rgba(239, 252, 246, 0) 45%), radial-gradient(circle at 85% 85%, #8fd0b5 0%, rgba(143, 208, 181, 0) 55%), linear-gradient(160deg, #d7f2e6 0%, #acdfca 100%)",
+  "radial-gradient(circle at 15% 20%, #fff8ef 0%, rgba(255, 248, 239, 0) 45%), radial-gradient(circle at 85% 85%, #ebbd8f 0%, rgba(235, 189, 143, 0) 55%), linear-gradient(160deg, #fbe9d6 0%, #f2d0ad 100%)",
+  "radial-gradient(circle at 20% 15%, #3f4f84 0%, rgba(63, 79, 132, 0) 50%), radial-gradient(circle at 85% 90%, #4a3570 0%, rgba(74, 53, 112, 0) 55%), linear-gradient(160deg, #20264a 0%, #111428 100%)",
+  // 옛날 버전에서 살린 것: 하늘색, 연두, 다크보라
   "linear-gradient(135deg, #7fbdf0 0%, #a9d6f5 55%, #d6eefb 100%)",
   "linear-gradient(135deg, #b8dcb0 0%, #dcebc0 55%, #f3efc8 100%)",
-  "linear-gradient(135deg, #ff2e7e 0%, #ff6a5c 55%, #ffa63c 100%)",
   "linear-gradient(135deg, #1d1d2b 0%, #34294f 55%, #4e3a6e 100%)",
 ];
 
@@ -105,6 +109,7 @@ function makeWidget(cat) {
   const w = el("div", `w w-${cat.type}`);
   w.style.gridArea = cat.area;
   w.style.setProperty("--c", cat.color);
+  w.dataset.cat = cat.id; // 누르면 이 부문 편집
 
   if (cat.type === "photo") {
     w.append(photoFill(cat, data), el("span", "chip", cat.name), el("div", "cap", cap));
@@ -154,6 +159,7 @@ function makeWidget(cat) {
       btns
     );
     head.append(cover, meta);
+    head.dataset.cat = "album"; // 앨범 부분 누르면 앨범 편집
 
     // 트랙 목록: 2번 줄이 지금 재생 중인 올해의 노래
     const tracks = el("ol", "am-tracks");
@@ -275,6 +281,7 @@ function makeWidget(cat) {
 function makeProfile() {
   const w = el("div", "w dark w-profile");
   w.style.gridArea = "1 / 1 / 3 / 3";
+  w.dataset.cat = "me";
   const top = el("div", "prof-top");
   const avatar = el("div", "prof-avatar");
   avatar.style.backgroundImage = `url("${state.me.photo || DEFAULT_ME}")`;
@@ -296,7 +303,7 @@ function makeProfile() {
 
 // ----- 메뉴바 (실제 맥북 상단처럼) -----
 const MENU_LEFT = ["Finder", "파일", "편집", "노래", "보기", "제어기", "계정", "윈도우", "도움말"];
-const DARK_WALLS = [5]; // 어두운 배경화면 → 메뉴바 글씨/아이콘 흰색
+const DARK_WALLS = [5, 8]; // 어두운 배경화면 → 메뉴바 글씨/아이콘 흰색
 
 // 아이콘은 SVG 이미지로 (html2canvas에서도 그대로 찍힘)
 function menuIcon(name, c, bg) {
@@ -414,12 +421,13 @@ function renderDock() {
   CATEGORIES.forEach((c, i) => {
     if (i === 5) dock.append(el("div", "dock-sep"));
     const icon = el("div", "dock-icon");
+    icon.dataset.cat = c.id;
     icon.append(photoFill(c, state.cats[c.id] || {}));
     dock.append(icon);
   });
 }
 
-// ----- 입력칸 -----
+// ----- 배경화면 고르기 -----
 function buildInputs() {
   WALLPAPERS.forEach((wall, i) => {
     const b = el("button");
@@ -434,86 +442,137 @@ function buildInputs() {
     $("swatches").append(b);
   });
 
-  $("mePhotoPreview").src = state.me.photo || DEFAULT_ME;
-  $("nickInput").value = state.me.nick;
-  $("quoteInput").value = state.me.quote;
-  $("handleInput").value = state.me.handle;
+  // 위젯(이나 독 아이콘) 누르면 편집 창
+  const onPick = (e) => {
+    const target = e.target.closest("[data-cat]");
+    if (target) openSheet(target.dataset.cat);
+  };
+  $("widgets").addEventListener("click", onPick);
+  $("dock").addEventListener("click", onPick);
 
-  $("mePhotoInput").addEventListener("change", async (e) => {
-    const file = e.target.files[0];
-    if (!file) return;
-    state.me.photo = await shrinkImage(file, 300);
-    $("mePhotoPreview").src = state.me.photo;
-    persist();
-    renderCard();
+  $("sheetDone").addEventListener("click", closeSheet);
+  $("sheet").addEventListener("click", (e) => {
+    if (e.target === $("sheet")) closeSheet(); // 바깥 누르면 닫기
   });
-  [["nickInput", "nick"], ["quoteInput", "quote"], ["handleInput", "handle"]].forEach(([id, key]) => {
-    $(id).addEventListener("input", (e) => {
-      state.me[key] = e.target.value;
-      persist();
-      renderCard();
-    });
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape") closeSheet();
   });
+}
 
-  const list = $("catList");
-  CATEGORIES.forEach((c) => {
-    const data = state.cats[c.id] || {};
-    const li = el("li");
+// ----- 위젯 편집 창 -----
+const CAP_LABELS = {
+  fav: "한줄 코멘트", song: "곡 제목", next: "예보 한마디", album: "앨범 제목", off: "공연 이름",
+  photo: "한줄 코멘트", fancam: "직캠 제목", spend: "쓴 돈", goods: "굿즈 이름", tea: "떡밥 한줄",
+};
 
-    const name = el("div", "cat-name");
-    const dot = el("i");
-    dot.style.background = c.color;
-    name.append(dot, el("span", "", c.name));
+function setCat(id, patch) {
+  state.cats[id] = { ...state.cats[id], ...patch };
+  persist();
+  renderCard();
+}
+function setMe(patch) {
+  state.me = { ...state.me, ...patch };
+  persist();
+  renderCard();
+}
 
-    const pick = el("label", "photo-pick");
-    const file = el("input");
-    file.type = "file";
-    file.accept = "image/*";
-    file.hidden = true;
-    const thumb = el("img");
-    thumb.alt = "";
-    thumb.src = data.photo || DEFAULT_ME;
-    pick.append(file, thumb);
+function openSheet(id) {
+  const body = $("sheetBody");
+  body.innerHTML = "";
+  if (id === "me") buildMeSheet(body);
+  else buildCatSheet(body, CATEGORIES.find((c) => c.id === id));
+  $("sheet").classList.add("open");
+  document.body.style.overflow = "hidden";
+}
+function closeSheet() {
+  $("sheet").classList.remove("open");
+  document.body.style.overflow = "";
+}
 
-    const cap = el("input");
-    cap.type = "text";
-    cap.maxLength = 16;
-    cap.placeholder = c.hint;
-    cap.value = data.caption || "";
+// 사진 칸: 미리보기 + 고르기 / 지우기
+function photoRow({ current, color, symbol, fallback, round, maxSize, save }) {
+  const row = el("div", "sheet-photo");
+  const thumb = el("div", "sheet-thumb" + (round ? " round" : ""));
+  const paint = (src) => {
+    const img = src || fallback;
+    thumb.style.backgroundImage = img ? `url("${img}")` : "none";
+    thumb.style.backgroundColor = color;
+    thumb.textContent = img ? "" : symbol;
+  };
+  paint(current);
 
-    file.addEventListener("change", async (e) => {
-      const f = e.target.files[0];
-      if (!f) return;
-      state.cats[c.id] = { ...state.cats[c.id], photo: await shrinkImage(f, 600) };
-      thumb.src = state.cats[c.id].photo;
-      persist();
-      renderCard();
-    });
-    cap.addEventListener("input", (e) => {
-      state.cats[c.id] = { ...state.cats[c.id], caption: e.target.value };
-      persist();
-      renderCard();
-    });
+  const btns = el("div", "sheet-photo-btns");
+  const pick = el("label", "sheet-btn", current ? "사진 바꾸기" : "사진 고르기");
+  const file = el("input");
+  file.type = "file";
+  file.accept = "image/*";
+  file.hidden = true;
+  pick.append(file);
+  const clear = el("button", "sheet-btn ghost", "사진 지우기");
+  clear.type = "button";
+  clear.hidden = !current;
 
-    // 오프는 날짜도 입력 → 캘린더에 동그라미
-    let capBox = cap;
-    if (c.id === "off") {
-      const date = el("input");
-      date.type = "date";
-      date.min = "2026-01-01";
-      date.max = "2026-12-31";
-      date.value = data.date || "";
-      date.addEventListener("input", (e) => {
-        state.cats[c.id] = { ...state.cats[c.id], date: e.target.value };
-        persist();
-        renderCard();
-      });
-      capBox = el("div", "cap-stack");
-      capBox.append(cap, date);
-    }
-    li.append(name, pick, capBox);
-    list.append(li);
+  file.addEventListener("change", async (e) => {
+    const f = e.target.files[0];
+    if (!f) return;
+    const src = await shrinkImage(f, maxSize);
+    save(src);
+    paint(src);
+    pick.firstChild.textContent = "사진 바꾸기";
+    clear.hidden = false;
+    file.value = "";
   });
+  clear.addEventListener("click", () => {
+    save(null);
+    paint(null);
+    pick.firstChild.textContent = "사진 고르기";
+    clear.hidden = true;
+  });
+  btns.append(pick, clear);
+  row.append(thumb, btns);
+  return row;
+}
+
+// 글 입력 칸
+function field(label, value, { placeholder = "", max = 0, type = "text", onInput }) {
+  const wrap = el("label", "sheet-field");
+  wrap.append(el("span", "", label));
+  const input = el("input");
+  input.type = type;
+  input.value = value || "";
+  input.placeholder = placeholder;
+  if (max) input.maxLength = max;
+  if (type === "date") {
+    input.min = "2026-01-01";
+    input.max = "2026-12-31";
+  }
+  input.addEventListener("input", (e) => onInput(e.target.value));
+  wrap.append(input);
+  return wrap;
+}
+
+function buildCatSheet(body, c) {
+  const data = state.cats[c.id] || {};
+  $("sheetTitle").textContent = c.name;
+  if (!c.noPhoto) {
+    body.append(
+      photoRow({ current: data.photo, color: c.color, symbol: c.empty, maxSize: 600, save: (src) => setCat(c.id, { photo: src }) })
+    );
+  }
+  body.append(field(CAP_LABELS[c.id], data.caption, { placeholder: c.hint, max: 16, onInput: (v) => setCat(c.id, { caption: v }) }));
+  if (c.id === "off") {
+    body.append(field("공연 날짜", data.date, { type: "date", onInput: (v) => setCat(c.id, { date: v }) }));
+  }
+}
+
+function buildMeSheet(body) {
+  $("sheetTitle").textContent = "내 프로필";
+  body.append(
+    photoRow({ current: state.me.photo, color: "#d6d6d6", symbol: "", fallback: DEFAULT_ME, round: true, maxSize: 300, save: (src) => setMe({ photo: src }) }),
+    field("닉네임", state.me.nick, { placeholder: "닉네임", max: 12, onInput: (v) => setMe({ nick: v }) }),
+    field("트위터 아이디", state.me.handle, { placeholder: "예: @puppycollecto", max: 20, onInput: (v) => setMe({ handle: v }) }),
+    field("올해 한마디", state.me.quote, { placeholder: "올해 한마디", max: 20, onInput: (v) => setMe({ quote: v }) })
+  );
 }
 
 // ----- 미리보기를 화면 폭에 맞게 줄이기 -----
