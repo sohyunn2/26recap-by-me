@@ -5,15 +5,15 @@ const STORAGE_KEY = "otaku-2026-recap";
 // 부문 9개: 위젯 종류(type), 위치(area: 줄 시작 / 칸 시작 / 줄 끝 / 칸 끝), 색, 빈 칸 기호
 // 앨범 = 애플뮤직 창(앨범 + 최애 수록곡), 노래 = 작은 Now Playing 위젯
 const CATEGORIES = [
-  { id: "fav", name: "올해의 최애", type: "photo", area: "1 / 3 / 4 / 5", color: "#ffc2d1", empty: "♥", hint: "예: 제임스님..!!" },
-  { id: "song", name: "올해의 노래", type: "nowplaying", area: "4 / 5 / 5 / 6", color: "#ffc9a8", empty: "♪", hint: "곡 제목" },
-  { id: "next", name: "2027 최애 예측", type: "photo", area: "1 / 8 / 4 / 9", color: "#a8dcf0", empty: "?", hint: "한줄 코멘트" },
-  { id: "album", name: "올해의 앨범", type: "applemusic", area: "1 / 5 / 4 / 8", color: "#d3bff5", empty: "◎", hint: "앨범 제목" },
-  { id: "off", name: "올해의 오프", type: "cal", area: "4 / 4 / 6 / 5", color: "#ffe08f", empty: "✦", hint: "공연 이름" },
-  { id: "photo", name: "올해의 사진", type: "photo", area: "3 / 1 / 6 / 3", color: "#a8e6c4", empty: "▣", hint: "한줄 코멘트" },
-  { id: "fancam", name: "올해의 직캠", type: "video", area: "4 / 3 / 6 / 4", color: "#b5c4f7", empty: "▶", hint: "직캠 제목" },
-  { id: "goods", name: "올해의 굿즈", type: "photo", area: "5 / 5 / 6 / 6", color: "#d9ef9a", empty: "★", hint: "굿즈 이름" },
-  { id: "tea", name: "올해의 떡밥", type: "memo", area: "4 / 6 / 6 / 9", color: "#fff3a6", empty: "!", hint: "예: 입대 발표" },
+  { id: "fav", name: "올해의 최애", type: "photo", area: "1 / 3 / 4 / 5", color: "#ffc2d1", empty: "♥", hint: "올해의 최애" },
+  { id: "song", name: "올해의 노래", type: "nowplaying", area: "4 / 5 / 5 / 6", color: "#ffc9a8", empty: "♪", hint: "올해의 노래" },
+  { id: "next", name: "2027 최애 예측", type: "photo", area: "1 / 8 / 4 / 9", color: "#a8dcf0", empty: "?", hint: "내년의 최애" },
+  { id: "album", name: "올해의 앨범", type: "applemusic", area: "1 / 5 / 4 / 8", color: "#d3bff5", empty: "◎", hint: "올해의 앨범" },
+  { id: "off", name: "올해의 오프", type: "cal", area: "4 / 4 / 6 / 5", color: "#ffe08f", empty: "✦", hint: "올해의 오프" },
+  { id: "photo", name: "올해의 사진", type: "photo", area: "3 / 1 / 6 / 3", color: "#a8e6c4", empty: "▣", hint: "올해의 사진" },
+  { id: "fancam", name: "올해의 직캠", type: "video", area: "4 / 3 / 6 / 4", color: "#b5c4f7", empty: "▶"},
+  { id: "goods", name: "올해의 굿즈", type: "photo", area: "5 / 5 / 6 / 6", color: "#d9ef9a", empty: "★" },
+  { id: "tea", name: "올해의 떡밥", type: "memo", area: "4 / 6 / 6 / 9", color: "#fff3a6", empty: "!" },
 ];
 
 // 배경화면: 깔끔한 그라데이션 (마지막 하나는 다크)
@@ -610,8 +610,8 @@ function buildMeSheet(body) {
   body.append(
     photoRow({ current: state.me.photo, color: "#d6d6d6", symbol: "", fallback: DEFAULT_ME, round: true, maxSize: 300, save: (src) => setMe({ photo: src }) }),
     field("닉네임", state.me.nick, { placeholder: "닉네임", max: 12, onInput: (v) => setMe({ nick: v }) }),
-    field("트위터 아이디", state.me.handle, { placeholder: "예: @puppycollecto", max: 20, onInput: (v) => setMe({ handle: v }) }),
-    field("올해 한마디", state.me.quote, { placeholder: "올해 한마디", max: 20, onInput: (v) => setMe({ quote: v }) })
+    field("트위터 아이디", state.me.handle, { placeholder: "@포함", max: 20, onInput: (v) => setMe({ handle: v }) }),
+    field("바이오", state.me.quote, { placeholder: "하고 싶은 말을 적어주세요", max: 20, onInput: (v) => setMe({ quote: v }) })
   );
 }
 

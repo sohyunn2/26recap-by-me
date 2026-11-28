@@ -4,8 +4,8 @@
   --ink: #222;
   --sub: #8a8580;
   --line: #ececec;
-  --pink: #ffd3de;
-  --pink-deep: #f08aa6;
+  --accent: #c9f7ef;
+  --accent-deep: #9ee8d8;
 }
 
 body {
@@ -199,7 +199,7 @@ h1 { font-size: 26px; font-weight: 500; letter-spacing: -0.03em; margin: 6px 0; 
 .actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 16px 0 20px; }
 button {
   width: 100%; padding: 14px; border: none; border-radius: 14px; cursor: pointer;
-  background: var(--pink); color: var(--ink); font-family: inherit; font-size: 15px; font-weight: 300;
+  background: var(--accent); color: var(--ink); font-family: inherit; font-size: 15px; font-weight: 300;
 }
 button:active { transform: scale(0.98); }
 button.ghost { background: #fff; border: 1.5px solid var(--line); box-shadow: none; color: var(--sub); }
@@ -249,7 +249,7 @@ input::placeholder { color: #bdb8b3; }
 .sheet-photo-btns { display: grid; gap: 8px; }
 .sheet-btn {
   display: inline-block; width: auto; padding: 10px 16px; border: none; border-radius: 12px; cursor: pointer; text-align: center;
-  background: var(--pink); color: var(--ink); font-family: inherit; font-size: 14px; font-weight: 300;
+  background: var(--accent); color: var(--ink); font-family: inherit; font-size: 14px; font-weight: 300;
 }
 .sheet-btn.ghost { background: #fff; border: 1px solid var(--line); color: var(--sub); }
 .sheet-btn[hidden] { display: none; }
