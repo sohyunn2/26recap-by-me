@@ -13,7 +13,7 @@ const CATEGORIES = [
   { id: "photo", name: "올해의 사진", type: "photo", area: "3 / 1 / 6 / 3", color: "#a8e6c4", empty: "▣", hint: "올해의 사진" },
   { id: "fancam", name: "올해의 직캠", type: "video", area: "4 / 3 / 6 / 6", color: "#b5c4f7", empty: "▶"},
   { id: "goods", name: "올해의 굿즈", type: "photo", area: "5 / 7 / 6 / 8", color: "#d9ef9a", empty: "★" },
-  { id: "tea", name: "2026 최고의 순간", type: "memo", area: "4 / 8 / 6 / 9", color: "#fff3a6", empty: "!" },
+  { id: "tea", name: "2026 최고의 순간", noCaption: true, type: "memo", area: "4 / 8 / 6 / 9", color: "#fff3a6", empty: "!" },
 ];
 
 // 배경화면: 깔끔한 그라데이션 (마지막 하나는 다크)
@@ -101,6 +101,20 @@ function photoFill(cat, data, symbol = "+") {
   return el("div", "empty-bg", symbol);
 }
 
+// 재생바 버튼 아이콘 (이모지 대신 SVG라 폰에서도 똑같이 나옴)
+function playerIcon(name) {
+  const c = DARK_WALLS.includes(state.wall) ? "#ffffff" : "#1d1d1f";
+  const paths = {
+    prev: `<path d="M11.5 6v12L3 12z M21 6v12l-8.5-6z" fill="${c}"/>`,
+    pause: `<rect x="6" y="5" width="4" height="14" rx="1.2" fill="${c}"/><rect x="14" y="5" width="4" height="14" rx="1.2" fill="${c}"/>`,
+    next: `<path d="M3 6v12l8.5-6z M12.5 6v12L21 12z" fill="${c}"/>`,
+  };
+  const img = el("img");
+  img.src = "data:image/svg+xml;utf8," + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 24 24">${paths[name]}</svg>`);
+  img.alt = "";
+  return img;
+}
+
 // 압정 + 이름 라벨 (압정이랑 글자 사이 간격 확실하게)
 function pinChip(name) {
   const chip = el("span", "tag-chip");
@@ -182,7 +196,9 @@ function makeWidget(cat) {
     const prog = el("div", "am-prog");
     prog.append(el("i"));
     np.append(el("p", "am-np-title", fav), el("p", "am-np-sub", data.artist || "아티스트 이름"), prog);
-    player.append(el("div", "am-ctrl", "⏮⏸⏭"), mini, np);
+    const ctrl = el("div", "am-ctrl");
+    ["prev", "pause", "next"].forEach((n) => ctrl.append(playerIcon(n)));
+    player.append(ctrl, mini, np);
 
     main.append(head, tracks, player);
     // 오른쪽 위 부문 이름 알약 (다른 위젯이랑 같은 12px 여백)
@@ -218,20 +234,11 @@ function makeWidget(cat) {
   }
 
   // 떡밥: 사진 있으면 위에 사진 꽉 + 아래 작은 글씨 / 없으면 노란 메모지
+  // 2026 최고의 순간: 사진이 위젯 전체를 꽉 채우고, 왼쪽 위에 라벨 (설명 글은 없음)
   if (cat.type === "memo") {
-    if (data.photo) {
-      w.classList.add("has-photo");
-      const pic = el("div", "memo-pic");
-      pic.append(photoFill(cat, data));
-      const foot = el("div", "memo-foot");
-      foot.append(pinChip(cat.name), el("span", "txt", cap));
-      w.append(pic, foot);
-    } else if (cap) {
-      w.append(pinChip(cat.name), el("p", "memo-text", cap), el("div", "memo-lines"));
-    } else {
-      // 비어 있으면 다른 위젯처럼 가운데 큰 +
-      w.append(pinChip(cat.name), el("div", "empty-bg", "+"));
-    }
+    const chip = pinChip(cat.name);
+    chip.classList.add("memo-chip");
+    w.append(photoFill(cat, data), chip);
   }
   return w;
 }
@@ -269,13 +276,18 @@ function makeProfile() {
     box.append(num, el("span", "", label));
     stats.append(box);
   });
-  w.append(top, stats, el("p", "prof-quote", state.me.quote ? `“${state.me.quote}”` : "“올해 한마디”"));
+  // 바이오: 따옴표 없이, 배경화면 색 형광펜 밑줄
+  const quote = el("p", "prof-quote");
+  quote.append(el("span", "hl", state.me.quote || "올해 한마디"));
+  w.append(top, stats, quote);
   return w;
 }
 
 // ----- 메뉴바 (실제 맥북 상단처럼) -----
 const MENU_LEFT = ["Finder", "파일", "편집", "노래", "보기", "제어기", "계정", "윈도우", "도움말"];
 const DARK_WALLS = [5, 8]; // 어두운 배경화면 → 메뉴바 글씨/아이콘 흰색
+// 배경화면마다 형광펜 색 (프로필 바이오 밑줄) — WALLPAPERS 순서랑 같음
+const WALL_PENS = ["#a8c5ef", "#f2b9cc", "#c3b2f0", "#acdfca", "#f2d0ad", "#5b4a9a", "#9fd0f2", "#c9e3a8", "#6b4f94"];
 
 // 아이콘은 SVG 이미지로 (html2canvas에서도 그대로 찍힘)
 function menuIcon(name, c, bg) {
@@ -411,6 +423,7 @@ function refreshGlass() {
 
 function renderCard() {
   $("card").style.setProperty("--wall", WALLPAPERS[state.wall] || WALLPAPERS[0]);
+  $("card").style.setProperty("--pen", WALL_PENS[state.wall] || WALL_PENS[0]);
   renderMenubar();
   const widgets = $("widgets");
   widgets.innerHTML = "";
@@ -736,7 +749,9 @@ function buildCatSheet(body, c) {
       photoRow({ current: data.photo, color: "#f2f2f5", symbol: "+", maxSize: 600, save: (src) => setCat(c.id, { photo: src }), onFile })
     );
   }
-  body.append(field(CAP_LABELS[c.id], data.caption, { placeholder: c.hint, onInput: (v) => setCat(c.id, { caption: v }) }));
+  if (!c.noCaption) {
+    body.append(field(CAP_LABELS[c.id], data.caption, { placeholder: c.hint, onInput: (v) => setCat(c.id, { caption: v }) }));
+  }
   if (c.id === "song") {
     body.append(field("가수", data.artist, { placeholder: "가수 이름", onInput: (v) => setCat(c.id, { artist: v }) }));
   }

@@ -103,7 +103,13 @@ h1 { font-size: 26px; font-weight: 500; letter-spacing: -0.03em; margin: 6px 0; 
 .prof-stats b { display: flex; align-items: center; justify-content: center; height: 26px; font-size: 20px; font-weight: 500; } /* 숫자·배터리 칸 높이 통일 */
 .love-batt { display: block; width: 40px; height: 20px; position: relative; left: 3.5px; } /* 꼭지 빼고 몸통이 가운데 오게 */
 .prof-stats span { font-size: 11px; opacity: 0.6; }
-.prof-quote { margin-top: auto; font-size: 14px; font-weight: 400; opacity: 0.85; }
+.prof-quote { margin-top: auto; font-size: 16px; font-weight: 400; color: #48484a; }
+.desktop.on-dark .prof-quote { color: rgba(255, 255, 255, 0.85); }
+/* 형광펜 밑줄: 글자 아래쪽 절반만 배경화면 색으로 */
+.prof-quote .hl {
+  display: inline-block; max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; vertical-align: top;
+  padding: 0 3px; background: linear-gradient(180deg, rgba(0, 0, 0, 0) 48%, var(--pen) 48%, var(--pen) 90%, rgba(0, 0, 0, 0) 90%);
+}
 
 /* Now Playing (올해의 노래) */
 .w-nowplaying { padding: 10px 12px; display: flex; flex-direction: column; }
@@ -150,7 +156,8 @@ h1 { font-size: 26px; font-weight: 500; letter-spacing: -0.03em; margin: 6px 0; 
   position: absolute; left: 8px; right: 4px; bottom: 4px; height: 40px; display: flex; align-items: center; gap: 8px; padding: 0 12px;
   background: var(--g-soft); border: 1px solid rgba(255, 255, 255, 0.4); border-radius: 20px; box-shadow: 0 4px 14px rgba(0, 0, 0, 0.08);
 }
-.am-ctrl { font-size: 11px; letter-spacing: 4px; flex: none; }
+.am-ctrl { display: flex; align-items: center; gap: 7px; flex: none; }
+.am-ctrl img { display: block; width: 12px; height: 12px; }
 .am-mini { width: 28px; height: 28px; flex: none; position: relative; overflow: hidden; border-radius: 6px; }
 .am-mini .empty-bg { font-size: 13px; }
 .am-np { flex: 1; min-width: 0; }
@@ -178,17 +185,8 @@ h1 { font-size: 26px; font-weight: 500; letter-spacing: -0.03em; margin: 6px 0; 
 .w-video .vbar i { display: block; width: 38%; height: 100%; background: #ff3b5c; }
 
 /* 메모 (올해의 떡밥) */
-.w-memo { padding: 10px 12px; }
-.w-memo > .tag-chip { position: relative; z-index: 2; }
-.memo-text { font-size: 16px; font-weight: 400; line-height: 1.4; max-height: 112px; overflow: hidden; margin-top: 8px; color: var(--g-ink); word-break: keep-all; }
 .w-memo > .empty-bg { background: none; font-size: 54px; }
-.memo-lines { position: absolute; left: 14px; right: 14px; bottom: 14px; height: 30px; border-top: 1px dashed var(--g-line); border-bottom: 1px dashed var(--g-line); }
-/* 사진 넣으면: 위에 사진 꽉, 아래 작은 글씨 */
-.w-memo.has-photo { padding: 0; display: flex; flex-direction: column; }
-.memo-pic { flex: 1; position: relative; overflow: hidden; }
-.memo-foot { height: 40px; flex: none; display: flex; align-items: center; gap: 8px; padding: 0 16px; }
-.memo-foot .tag-chip { flex: none; }
-.memo-foot .txt { font-size: 13px; font-weight: 300; color: var(--g-ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.memo-chip { position: absolute; top: 10px; left: 10px; z-index: 2; }
 
 /* 독 */
 .dock {
