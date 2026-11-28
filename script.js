@@ -25,10 +25,10 @@ const OTAKU_CATEGORIES = [
 // 스포츠 버전: 위젯 모양·위치는 그대로, 이름이랑 힌트만 바꿈
 const SPORTS_LABELS = {
   fav: { name: "올해의 최애 선수", hint: "선수 이름" },
-  song: { name: "올해의 응원가", hint: "응원가 제목" },
+  song: { name: "올해의 응원가", hint: "선수 이름" },
   next: { name: "2027 기대주", hint: "한줄 코멘트" },
   album: { name: "올해의 팀 응원가", hint: "플리 제목" },
-  off: { name: "올해의 직관", hint: "예: 우리팀 5 : 3 상대팀" },
+  off: { name: "올해의 직관", hint: "" },
   photo: { name: "올해의 직관 사진", hint: "한줄 코멘트" },
   fancam: { name: "올해의 명장면", hint: "명장면 한줄" },
   goods: { name: "올해의 굿즈", hint: "굿즈 이름" },
@@ -39,16 +39,16 @@ const CATEGORIES = MODE === "sports" ? OTAKU_CATEGORIES.map((c) => ({ ...c, ...S
 // 버전마다 다른 문구 (덕질 쪽은 지금 쓰던 그대로)
 const TEXT = {
   otaku: {
-    title: "2026 덕질 연말결산", file: "덕질연말결산",
+    title: "2026 덕질 연말결산 💕", file: "덕질연말결산",
     songTitle: "곡 제목", songArtist: "가수", songArtistLabel: "가수", songArtistHint: "가수 이름",
     albumTitle: "앨범 제목", albumArtist: "아티스트 이름", albumArtistLabel: "아티스트", favTrackLabel: "최애 수록곡",
     offEvent: "공연 이름", offDateLabel: "공연 날짜",
     statLabel: "최애", statField: "최애 수",
   },
   sports: {
-    title: "2026 공놀이 연말결산", file: "공놀이연말결산",
-    songTitle: "응원가 제목", songArtist: "선수", songArtistLabel: "선수", songArtistHint: "선수 이름",
-    albumTitle: "플리 제목", albumArtist: "팀 이름", albumArtistLabel: "팀", favTrackLabel: "최애 응원가",
+    title: "⚾️ 2026 공놀이 연말결산 🏀", file: "공놀이연말결산",
+    songTitle: "선수 응원가", songArtist: "팀 이름", songArtistLabel: "팀 이름", songArtistHint: "팀 이름",
+    albumTitle: "팀 이름", albumArtist: "팀 이름", albumArtistLabel: "팀", favTrackLabel: "최애 응원가",
     offEvent: "경기", offDateLabel: "경기 날짜",
     statLabel: "직관", statField: "직관 횟수",
   },
@@ -178,8 +178,8 @@ function makeWidget(cat) {
     const top = el("div", "np-top");
     const art = el("div", "np-art");
     art.append(photoFill(cat, data));
-    top.append(art, el("span", "np-tag tag-chip", "♪ " + cat.name));
-    w.append(top, el("p", "np-title", cap || TEXT.songTitle), el("p", "np-artist", data.artist || TEXT.songArtist));
+    top.append(art, el("span", "np-tag tag-chip", cat.name));
+    w.append(top, el("p", "np-title", MODE === "sports" && cap ? `${cap} 응원가` : cap || TEXT.songTitle), el("p", "np-artist", data.artist || TEXT.songArtist));
   }
 
   // 애플뮤직 창: 올해의 앨범 + 그 앨범의 최애 수록곡
@@ -261,7 +261,15 @@ function makeWidget(cat) {
 
     const ev = el("div", "cal-event");
     ev.append(el("i"), el("span", "", cap || TEXT.offEvent));
-    w.append(el("span", "tag-chip cal-chip", cat.name), photo, date, ev);
+    w.append(el("span", "tag-chip cal-chip", cat.name), photo, date);
+    // 공놀이 버전: 불러온 경기 결과
+    if (MODE === "sports" && data.result && data.team) {
+      const line = gameLine(data.result, data.team);
+      const score = el("div", "cal-score");
+      score.append(el("span", "", line.text), el("b", "tag-" + line.tag, line.tag));
+      w.append(score);
+    }
+    w.append(ev);
   }
 
   if (cat.type === "video") {
@@ -595,7 +603,7 @@ const CAP_LABELS = {
   fav: "한줄 코멘트", song: "곡 제목", next: "한줄 코멘트", album: "앨범 제목", off: "공연 이름",
   photo: "한줄 코멘트", fancam: "직캠 제목", goods: "굿즈 이름", tea: "최고의 순간 작성",
 };
-if (MODE === "sports") Object.assign(CAP_LABELS, { fav: "한줄 코멘트", song: "응원가 제목", album: "플리 제목", off: "경기 결과", fancam: "명장면 한줄" });
+if (MODE === "sports") Object.assign(CAP_LABELS, { fav: "한줄 코멘트", song: "선수 이름", album: "플리 제목", off: "한 줄 메모", fancam: "명장면 한줄" });
 
 function setCat(id, patch) {
   state.cats[id] = { ...state.cats[id], ...patch };
@@ -685,6 +693,28 @@ function field(label, value, { placeholder = "", max = 0, type = "text", inputMo
   return wrap;
 }
 
+// ----- KBO 경기 결과 (공놀이 버전 직관) -----
+// data/kbo-2026.json: 날짜별 경기 목록 (tools/kbo_build.py로 만든 파일)
+const KBO_TEAMS = ["SSG", "LG", "KT", "NC", "두산", "KIA", "롯데", "삼성", "한화", "키움"];
+let kboData = null;
+function loadKbo() {
+  if (!kboData) kboData = fetch("data/kbo-2026.json").then((r) => r.json()).catch(() => ({}));
+  return kboData;
+}
+async function findGames(team, date) {
+  const all = await loadKbo();
+  return (all[date] || []).filter((g) => g.away === team || g.home === team);
+}
+// 우리 팀 기준 한 줄: "SSG 7 : 10 롯데" + 승/패/무 (취소면 취소 사유)
+function gameLine(g, team) {
+  const isHome = g.home === team;
+  const opp = isHome ? g.away : g.home;
+  if (g.as == null) return { text: `${team} vs ${opp}`, tag: g.note || "취소" };
+  const my = isHome ? g.hs : g.as;
+  const their = isHome ? g.as : g.hs;
+  return { text: `${team} ${my} : ${their} ${opp}`, tag: my > their ? "승" : my < their ? "패" : "무" };
+}
+
 // 사진 찍은 날짜 읽기 → "2026-12-20" (2026년 사진만, 없으면 null)
 async function readPhotoDate(file) {
   try {
@@ -762,8 +792,53 @@ function buildCatSheet(body, c) {
   // 오프: 날짜 칸을 먼저 만들어두고, 사진 고르면 날짜 칸이 비어 있을 때 자동으로 채움
   let dateField = null;
   let picker = null;
+  let teamField = null;
+  const resultEl = el("p", "sheet-result");
+  const useKbo = MODE === "sports" && c.id === "off";
+
+  // 팀 + 날짜로 경기 결과 찾아서 저장
+  async function refreshResult() {
+    if (!useKbo) return;
+    const cur = state.cats.off || {};
+    resultEl.textContent = "";
+    if (!cur.team || !cur.date) {
+      if (cur.result) setCat("off", { result: null });
+      return;
+    }
+    const list = await findGames(cur.team, cur.date);
+    if (!list.length) {
+      setCat("off", { result: null });
+      resultEl.textContent = "그날은 경기가 없어요";
+      return;
+    }
+    const g = list[0];
+    setCat("off", { result: g });
+    const line = gameLine(g, cur.team);
+    resultEl.textContent = `${line.text} · ${line.tag}`;
+  }
+
+  if (useKbo) {
+    teamField = el("div", "sheet-field");
+    const chips = el("div", "team-chips");
+    KBO_TEAMS.forEach((t) => {
+      const b = el("button", "team-chip" + (data.team === t ? " on" : ""), t);
+      b.type = "button";
+      b.addEventListener("click", () => {
+        const next = (state.cats.off || {}).team === t ? "" : t; // 한 번 더 누르면 취소
+        setCat("off", { team: next });
+        chips.querySelectorAll(".team-chip").forEach((x) => x.classList.toggle("on", x.textContent === next));
+        refreshResult();
+      });
+      chips.append(b);
+    });
+    teamField.append(el("span", "", "우리 팀 (KBO)"), chips);
+  }
+
   if (c.id === "off") {
-    picker = datePicker(data.date, (v) => setCat(c.id, { date: v }));
+    picker = datePicker(data.date, (v) => {
+      setCat(c.id, { date: v });
+      refreshResult();
+    });
     dateField = el("div", "sheet-field");
     dateField.append(el("span", "", TEXT.offDateLabel), picker.node);
   }
@@ -779,6 +854,7 @@ function buildCatSheet(body, c) {
           }
           setCat("off", { date });
           picker.set(date);
+          refreshResult();
           toast(`사진 날짜로 맞췄어 (${Number(date.slice(5, 7))}월 ${Number(date.slice(8))}일)`);
         }
       : null;
@@ -788,18 +864,28 @@ function buildCatSheet(body, c) {
       photoRow({ current: data.photo, color: "#f2f2f5", symbol: "+", maxSize: 600, save: (src) => setCat(c.id, { photo: src }), onFile })
     );
   }
-  if (!c.noCaption) {
+  if (MODE === "sports" && c.id === "album") {
+    // 공놀이 버전 팀 응원가: "팀 이름" 한 칸만 → 제목 자리랑 팀 자리에 똑같이 들어감
+    body.append(field("팀 이름", data.caption || data.artist, { placeholder: "팀 이름", onInput: (v) => setCat(c.id, { caption: v, artist: v }) }));
+  } else if (!c.noCaption) {
     body.append(field(CAP_LABELS[c.id], data.caption, { placeholder: c.hint, onInput: (v) => setCat(c.id, { caption: v }) }));
   }
   if (c.id === "song") {
     body.append(field(TEXT.songArtistLabel, data.artist, { placeholder: TEXT.songArtistHint, onInput: (v) => setCat(c.id, { artist: v }) }));
   }
   if (c.id === "album") {
-    body.append(field(TEXT.albumArtistLabel, data.artist, { placeholder: TEXT.albumArtist, onInput: (v) => setCat(c.id, { artist: v }) }));
+    if (MODE !== "sports") {
+      body.append(field(TEXT.albumArtistLabel, data.artist, { placeholder: TEXT.albumArtist, onInput: (v) => setCat(c.id, { artist: v }) }));
+    }
     body.append(field(TEXT.favTrackLabel, data.favTrack, { placeholder: "1st track", onInput: (v) => setCat(c.id, { favTrack: v }) }));
-    body.append(field("플리 이름", data.playlist, { placeholder: "my playlist", onInput: (v) => setCat(c.id, { playlist: v }) }));
+    body.append(field("플리 이름 (필수 x)", data.playlist, { placeholder: "my playlist", onInput: (v) => setCat(c.id, { playlist: v }) }));
   }
+  if (teamField) body.append(teamField);
   if (dateField) body.append(dateField);
+  if (useKbo) {
+    body.append(resultEl);
+    refreshResult();
+  }
 }
 
 function buildMeSheet(body) {
