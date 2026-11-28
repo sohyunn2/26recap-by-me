@@ -4,8 +4,8 @@
   --ink: #222;
   --sub: #8a8580;
   --line: #ececec;
-  --accent: #c9f7ef;
-  --accent-deep: #9ee8d8;
+  --accent: #d3e3fb;      /* 배경화면 1번(블루)의 연한 하늘색 */
+  --accent-deep: #a8c5ef; /* 달력 선택 동그라미 */
 }
 
 body {
@@ -172,11 +172,11 @@ h1 { font-size: 26px; font-weight: 500; letter-spacing: -0.03em; margin: 6px 0; 
 .w-video .vbar i { display: block; width: 38%; height: 100%; background: #ff3b5c; }
 
 /* 메모 (올해의 떡밥) */
-.w-memo { padding: 16px 18px; }
+.w-memo { padding: 14px 14px; }
 .w-memo .w-label { opacity: 0.7; }
-.memo-text { font-size: 22px; font-weight: 400; line-height: 1.4; max-height: 92px; overflow: hidden; margin-top: 10px; color: var(--g-ink); word-break: keep-all; }
-.memo-text.empty { opacity: 0.35; }
-.memo-lines { position: absolute; left: 18px; right: 18px; bottom: 16px; height: 30px; border-top: 1px dashed var(--g-line); border-bottom: 1px dashed var(--g-line); }
+.memo-text { font-size: 16px; font-weight: 400; line-height: 1.4; max-height: 112px; overflow: hidden; margin-top: 8px; color: var(--g-ink); word-break: keep-all; }
+.w-memo > .empty-bg { background: none; font-size: 54px; }
+.memo-lines { position: absolute; left: 14px; right: 14px; bottom: 14px; height: 30px; border-top: 1px dashed var(--g-line); border-bottom: 1px dashed var(--g-line); }
 /* 사진 넣으면: 위에 사진 꽉, 아래 작은 글씨 */
 .w-memo.has-photo { padding: 0; display: flex; flex-direction: column; }
 .memo-pic { flex: 1; position: relative; overflow: hidden; }
@@ -192,7 +192,7 @@ h1 { font-size: 26px; font-weight: 500; letter-spacing: -0.03em; margin: 6px 0; 
 }
 .dock-icon { width: 54px; height: 54px; border-radius: 14px; position: relative; overflow: hidden; background: rgba(255, 255, 255, 0.35); box-shadow: 0 2px 6px rgba(0, 0, 0, 0.08); }
 .dock-icon .empty-bg { font-size: 22px; font-weight: 300; background: none; color: rgba(255, 255, 255, 0.95); }
-.dock-app { width: 58px; height: 58px; display: block; }
+.dock-app { width: 52px; height: 52px; display: block; }
 .dock-sep { width: 1px; height: 44px; background: rgba(0, 0, 0, 0.15); margin: 0 2px; }
 
 /* ===== 버튼 ===== */
@@ -257,10 +257,25 @@ input::placeholder { color: #bdb8b3; }
 .sheet-field span { font-size: 12px; font-weight: 300; color: var(--sub); }
 .sheet-field input { font-size: 16px; font-weight: 300; }
 
+/* 날짜 고르기 (미니 달력) */
+.dp { border: 1px solid var(--line); border-radius: 14px; padding: 8px 10px 10px; }
+.dp.attn { animation: dp-attn 1.4s ease; }
+@keyframes dp-attn { 0%, 100% { box-shadow: 0 0 0 0 rgba(0, 0, 0, 0); } 25%, 60% { box-shadow: 0 0 0 3px var(--accent-deep); } }
+.dp-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 4px; }
+.dp-title { font-size: 15px; font-weight: 400; }
+.dp button { width: auto; padding: 0; border: none; border-radius: 50%; background: none; box-shadow: none; font-family: inherit; color: var(--ink); cursor: pointer; }
+.dp .dp-nav { width: 34px; height: 34px; font-size: 22px; line-height: 1; }
+.dp .dp-nav:disabled { opacity: 0.2; cursor: default; }
+.dp-grid { display: grid; grid-template-columns: repeat(7, 1fr); row-gap: 2px; text-align: center; }
+.dp-dow { font-size: 11px; color: var(--sub); padding: 4px 0; }
+.dp .dp-day { width: 36px; height: 36px; margin: 0 auto; font-size: 15px; font-weight: 300; }
+.dp .dp-day:hover { background: #f2f2f5; }
+.dp .dp-day.on, .dp .dp-day.on:hover { background: var(--accent-deep); font-weight: 500; }
+
 /* 토스트 */
 .toast {
   position: fixed; left: 50%; bottom: 32px; transform: translateX(-50%) translateY(20px);
   background: var(--ink); color: #fff; font-size: 14px; padding: 10px 18px; border-radius: 20px;
-  opacity: 0; pointer-events: none; transition: 0.25s; z-index: 10;
+  opacity: 0; pointer-events: none; transition: 0.25s; z-index: 30; /* 편집 창 위에 보이게 */
 }
 .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }

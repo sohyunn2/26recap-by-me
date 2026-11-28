@@ -6,14 +6,14 @@ const STORAGE_KEY = "otaku-2026-recap";
 // 앨범 = 애플뮤직 창(앨범 + 최애 수록곡), 노래 = 작은 Now Playing 위젯
 const CATEGORIES = [
   { id: "fav", name: "올해의 최애", type: "photo", area: "1 / 3 / 4 / 5", color: "#ffc2d1", empty: "♥", hint: "올해의 최애" },
-  { id: "song", name: "올해의 노래", type: "nowplaying", area: "4 / 5 / 5 / 6", color: "#ffc9a8", empty: "♪", hint: "올해의 노래" },
+  { id: "song", name: "올해의 노래", type: "nowplaying", area: "4 / 7 / 5 / 8", color: "#ffc9a8", empty: "♪", hint: "올해의 노래" },
   { id: "next", name: "2027 최애 예측", type: "photo", area: "1 / 8 / 4 / 9", color: "#a8dcf0", empty: "?", hint: "내년의 최애" },
   { id: "album", name: "올해의 앨범", type: "applemusic", area: "1 / 5 / 4 / 8", color: "#d3bff5", empty: "◎", hint: "올해의 앨범" },
-  { id: "off", name: "올해의 오프", type: "cal", area: "4 / 4 / 6 / 5", color: "#ffe08f", empty: "✦", hint: "올해의 오프" },
+  { id: "off", name: "올해의 오프", type: "cal", area: "4 / 6 / 6 / 7", color: "#ffe08f", empty: "✦", hint: "올해의 오프" },
   { id: "photo", name: "올해의 사진", type: "photo", area: "3 / 1 / 6 / 3", color: "#a8e6c4", empty: "▣", hint: "올해의 사진" },
-  { id: "fancam", name: "올해의 직캠", type: "video", area: "4 / 3 / 6 / 4", color: "#b5c4f7", empty: "▶"},
-  { id: "goods", name: "올해의 굿즈", type: "photo", area: "5 / 5 / 6 / 6", color: "#d9ef9a", empty: "★" },
-  { id: "tea", name: "올해의 떡밥", type: "memo", area: "4 / 6 / 6 / 9", color: "#fff3a6", empty: "!" },
+  { id: "fancam", name: "올해의 직캠", type: "video", area: "4 / 3 / 6 / 6", color: "#b5c4f7", empty: "▶"},
+  { id: "goods", name: "올해의 굿즈", type: "photo", area: "5 / 7 / 6 / 8", color: "#d9ef9a", empty: "★" },
+  { id: "tea", name: "2026 최고의 순간", type: "memo", area: "4 / 8 / 6 / 9", color: "#fff3a6", empty: "!" },
 ];
 
 // 배경화면: 깔끔한 그라데이션 (마지막 하나는 다크)
@@ -55,11 +55,13 @@ function persist() {
   }
 }
 
-function toast(msg) {
+let toastTimer = null;
+function toast(msg, ms = 1800) {
   const t = $("toast");
   t.textContent = msg;
   t.classList.add("show");
-  setTimeout(() => t.classList.remove("show"), 1800);
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove("show"), ms);
 }
 
 function el(tag, className, text) {
@@ -225,12 +227,11 @@ function makeWidget(cat) {
       const foot = el("div", "memo-foot");
       foot.append(el("span", "tag", "📌 " + cat.name), el("span", "txt", cap));
       w.append(pic, foot);
+    } else if (cap) {
+      w.append(el("p", "w-label", "📌 " + cat.name), el("p", "memo-text", cap), el("div", "memo-lines"));
     } else {
-      w.append(
-        el("p", "w-label", "📌 " + cat.name),
-        el("p", cap ? "memo-text" : "memo-text empty", cap || "올해의 떡밥을 적어줘"),
-        el("div", "memo-lines")
-      );
+      // 비어 있으면 다른 위젯처럼 가운데 큰 +
+      w.append(el("p", "w-label", "📌 " + cat.name), el("div", "empty-bg", "+"));
     }
   }
   return w;
@@ -418,18 +419,51 @@ const DOCK_ICONS = [
 ];
 let dockIcons = []; // 실제로 불러와진 아이콘 주소
 
+// 아이콘 주변 투명한 여백을 잘라내서 전부 같은 크기로 맞춤 (파일은 그대로)
+function trimIcon(src) {
+  return new Promise((resolve) => {
+    const img = new Image();
+    img.onload = () => {
+      try {
+        const c = document.createElement("canvas");
+        c.width = img.naturalWidth;
+        c.height = img.naturalHeight;
+        const ctx = c.getContext("2d");
+        ctx.drawImage(img, 0, 0);
+        const { data, width, height } = ctx.getImageData(0, 0, c.width, c.height);
+        // 투명하지 않은 부분의 범위 찾기
+        let x0 = width, y0 = height, x1 = -1, y1 = -1;
+        for (let y = 0; y < height; y++) {
+          for (let x = 0; x < width; x++) {
+            if (data[(y * width + x) * 4 + 3] > 25) {
+              if (x < x0) x0 = x;
+              if (x > x1) x1 = x;
+              if (y < y0) y0 = y;
+              if (y > y1) y1 = y;
+            }
+          }
+        }
+        if (x1 < 0) return resolve(null); // 전부 투명한 이미지
+        const size = Math.max(x1 - x0 + 1, y1 - y0 + 1);
+        const cx = (x0 + x1 + 1) / 2;
+        const cy = (y0 + y1 + 1) / 2;
+        const out = document.createElement("canvas");
+        out.width = out.height = 256;
+        const o = out.getContext("2d");
+        o.imageSmoothingQuality = "high";
+        o.drawImage(c, cx - size / 2, cy - size / 2, size, size, 0, 0, 256, 256);
+        resolve(out.toDataURL("image/png"));
+      } catch {
+        resolve(src); // 파일을 직접 열어서 픽셀을 못 읽을 때 → 원본 그대로
+      }
+    };
+    img.onerror = () => resolve(null); // 파일 없으면 건너뛰기
+    img.src = src;
+  });
+}
+
 function loadDockIcons() {
-  return Promise.all(
-    DOCK_ICONS.map(
-      (name) =>
-        new Promise((resolve) => {
-          const img = new Image();
-          img.onload = () => resolve(img.src);
-          img.onerror = () => resolve(null); // 파일 없으면 건너뛰기
-          img.src = `icons/${name}.png`;
-        })
-    )
-  ).then((list) => {
+  return Promise.all(DOCK_ICONS.map((name) => trimIcon(`icons/${name}.png`))).then((list) => {
     dockIcons = list.filter(Boolean);
     renderDock();
     applyGlass();
@@ -495,7 +529,7 @@ function buildInputs() {
 // ----- 위젯 편집 창 -----
 const CAP_LABELS = {
   fav: "한줄 코멘트", song: "곡 제목", next: "한줄 코멘트", album: "앨범 제목", off: "공연 이름",
-  photo: "한줄 코멘트", fancam: "직캠 제목", goods: "굿즈 이름", tea: "떡밥 한줄",
+  photo: "한줄 코멘트", fancam: "직캠 제목", goods: "굿즈 이름", tea: "최고의 순간 작성",
 };
 
 function setCat(id, patch) {
@@ -523,7 +557,7 @@ function closeSheet() {
 }
 
 // 사진 칸: 미리보기 + 고르기 / 지우기
-function photoRow({ current, color, symbol, fallback, round, maxSize, save }) {
+function photoRow({ current, color, symbol, fallback, round, maxSize, save, onFile }) {
   const row = el("div", "sheet-photo");
   const thumb = el("div", "sheet-thumb" + (round ? " round" : ""));
   const paint = (src) => {
@@ -548,6 +582,7 @@ function photoRow({ current, color, symbol, fallback, round, maxSize, save }) {
   file.addEventListener("change", async (e) => {
     const f = e.target.files[0];
     if (!f) return;
+    if (onFile) onFile(f); // 줄이기 전 원본으로 (사진 날짜 읽기용)
     const src = await shrinkImage(f, maxSize);
     save(src);
     paint(src);
@@ -585,12 +620,107 @@ function field(label, value, { placeholder = "", max = 0, type = "text", inputMo
   return wrap;
 }
 
+// 사진 찍은 날짜 읽기 → "2026-12-20" (2026년 사진만, 없으면 null)
+async function readPhotoDate(file) {
+  try {
+    if (!window.exifr) return null;
+    const tags = await exifr.parse(file, { tiff: false, exif: ["DateTimeOriginal", "CreateDate"] });
+    const d = tags && (tags.DateTimeOriginal || tags.CreateDate);
+    if (!(d instanceof Date) || isNaN(d) || d.getFullYear() !== 2026) return null;
+    return `2026-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+  } catch {
+    return null; // 날짜 정보 없는 사진 (캡처, 트위터 저장 사진 등)
+  }
+}
+
+// 날짜 고르기: 2026년 미니 달력 (같은 날 한 번 더 누르면 선택 취소)
+function datePicker(value, onPick) {
+  const wrap = el("div", "dp");
+  let selected = value || "";
+  const now = new Date();
+  let month = selected ? Number(selected.slice(5, 7)) : now.getFullYear() === 2026 ? now.getMonth() + 1 : 12;
+
+  const head = el("div", "dp-head");
+  const prev = el("button", "dp-nav", "‹");
+  const next = el("button", "dp-nav", "›");
+  prev.type = next.type = "button";
+  const title = el("span", "dp-title");
+  head.append(prev, title, next);
+  const grid = el("div", "dp-grid");
+  wrap.append(head, grid);
+
+  const draw = () => {
+    title.textContent = `2026년 ${month}월`;
+    prev.disabled = month === 1;
+    next.disabled = month === 12;
+    grid.innerHTML = "";
+    "일월화수목금토".split("").forEach((t) => grid.append(el("span", "dp-dow", t)));
+    const first = new Date(2026, month - 1, 1).getDay();
+    const days = new Date(2026, month, 0).getDate();
+    for (let i = 0; i < first; i++) grid.append(el("span"));
+    for (let d = 1; d <= days; d++) {
+      const v = `2026-${String(month).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
+      const b = el("button", "dp-day" + (v === selected ? " on" : ""), String(d));
+      b.type = "button";
+      b.addEventListener("click", () => {
+        selected = selected === v ? "" : v;
+        onPick(selected);
+        draw();
+      });
+      grid.append(b);
+    }
+  };
+  prev.addEventListener("click", () => month > 1 && (month--, draw()));
+  next.addEventListener("click", () => month < 12 && (month++, draw()));
+  draw();
+
+  return {
+    node: wrap,
+    set(v) {
+      selected = v;
+      month = Number(v.slice(5, 7));
+      draw();
+    },
+    // 날짜 못 읽었을 때 달력 반짝
+    flash() {
+      wrap.classList.remove("attn");
+      void wrap.offsetWidth;
+      wrap.classList.add("attn");
+    },
+  };
+}
+
 function buildCatSheet(body, c) {
   const data = state.cats[c.id] || {};
   $("sheetTitle").textContent = c.name;
+
+  // 오프: 날짜 칸을 먼저 만들어두고, 사진 고르면 날짜 칸이 비어 있을 때 자동으로 채움
+  let dateField = null;
+  let picker = null;
+  if (c.id === "off") {
+    picker = datePicker(data.date, (v) => setCat(c.id, { date: v }));
+    dateField = el("div", "sheet-field");
+    dateField.append(el("span", "", "공연 날짜"), picker.node);
+  }
+  const onFile =
+    c.id === "off"
+      ? async (f) => {
+          if ((state.cats.off || {}).date) return; // 이미 날짜 있으면 그대로
+          const date = await readPhotoDate(f);
+          if (!date) {
+            toast("사진에서 날짜를 못 찾았어. 아래 달력에서 직접 골라줘!", 3200);
+            picker.flash();
+            return;
+          }
+          setCat("off", { date });
+          picker.set(date);
+          toast(`사진 날짜로 맞췄어 (${Number(date.slice(5, 7))}월 ${Number(date.slice(8))}일)`);
+        }
+      : null;
+
   if (!c.noPhoto) {
     body.append(
-      photoRow({ current: data.photo, color: "#f2f2f5", symbol: "+", maxSize: 600, save: (src) => setCat(c.id, { photo: src }) })
+      photoRow({ current: data.photo, color: "#f2f2f5", symbol: "+", maxSize: 600, save: (src) => setCat(c.id, { photo: src }), onFile })
     );
   }
   body.append(field(CAP_LABELS[c.id], data.caption, { placeholder: c.hint, onInput: (v) => setCat(c.id, { caption: v }) }));
@@ -600,9 +730,7 @@ function buildCatSheet(body, c) {
   if (c.id === "album") {
     body.append(field("최애 수록곡", data.favTrack, { placeholder: "이 앨범에서 제일 좋아하는 곡", onInput: (v) => setCat(c.id, { favTrack: v }) }));
   }
-  if (c.id === "off") {
-    body.append(field("공연 날짜", data.date, { type: "date", onInput: (v) => setCat(c.id, { date: v }) }));
-  }
+  if (dateField) body.append(dateField);
 }
 
 function buildMeSheet(body) {
