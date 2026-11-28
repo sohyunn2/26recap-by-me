@@ -48,7 +48,7 @@ h1 { font-size: 26px; font-weight: 500; letter-spacing: -0.03em; margin: 6px 0; 
 .menu-left b { font-weight: 400; }
 .menu-right { display: flex; gap: 15px; align-items: center; }
 .mb-ico { width: 16px; height: 16px; display: block; }
-.mb-ico.wide { width: 23px; height: 19px; }
+.mb-ico.wide { width: 23px; height: 20px; }
 .mb-ime { font-size: 10.5px; font-weight: 400; line-height: 1; padding: 3px 4px; border-radius: 4px; background: #1d1d1f; color: #fff; }
 .menubar.on-dark .mb-ime { background: #fff; color: #1d1d1f; }
 .mb-clock { font-weight: 300; margin-left: 2px; }

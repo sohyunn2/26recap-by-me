@@ -139,6 +139,40 @@ function photoFill(cat, data, symbol = "+") {
   return el("div", "empty-bg", symbol);
 }
 
+// ----- 코드로 그린 아이콘 (SVG) -----
+// 아이폰 사파리 + html2canvas에서 SVG 그림이 잘려 찍히는 문제가 있어서,
+// 1) 그림 크기를 화면에 보이는 크기와 똑같이 만들고  2) 바로 PNG 이미지로 바꿔서 넣음
+const iconCache = {}; // 같은 그림은 한 번만 변환
+function svgIcon(inner, vbW, vbH, w, h, className) {
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${vbW} ${vbH}">${inner}</svg>`;
+  const img = el("img", className);
+  img.alt = "";
+  img.width = w;
+  img.height = h;
+  if (iconCache[svg]) {
+    img.src = iconCache[svg];
+    return img;
+  }
+  const svgSrc = "data:image/svg+xml;utf8," + encodeURIComponent(svg);
+  img.src = svgSrc;
+  // PNG로 변환 (3배 크기로 그려서 선명하게)
+  const tmp = new Image();
+  tmp.onload = () => {
+    try {
+      const c = document.createElement("canvas");
+      c.width = w * 3;
+      c.height = h * 3;
+      c.getContext("2d").drawImage(tmp, 0, 0, c.width, c.height);
+      iconCache[svg] = c.toDataURL("image/png");
+      img.src = iconCache[svg];
+    } catch {
+      iconCache[svg] = svgSrc; // 변환 못 하면 SVG 그대로
+    }
+  };
+  tmp.src = svgSrc;
+  return img;
+}
+
 // 재생바 버튼 아이콘 (이모지 대신 SVG라 폰에서도 똑같이 나옴)
 function playerIcon(name) {
   const c = DARK_WALLS.includes(state.wall) ? "#ffffff" : "#1d1d1f";
@@ -147,10 +181,7 @@ function playerIcon(name) {
     pause: `<rect x="6" y="5" width="4" height="14" rx="1.2" fill="${c}"/><rect x="14" y="5" width="4" height="14" rx="1.2" fill="${c}"/>`,
     next: `<path d="M3 6v12l8.5-6z M12.5 6v12L21 12z" fill="${c}"/>`,
   };
-  const img = el("img");
-  img.src = "data:image/svg+xml;utf8," + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 24 24">${paths[name]}</svg>`);
-  img.alt = "";
-  return img;
+  return svgIcon(paths[name], 24, 24, 12, 12, "");
 }
 
 // 압정 + 이름 라벨 (압정이랑 글자 사이 간격 확실하게)
@@ -294,11 +325,8 @@ function loveBattery() {
   const dark = DARK_WALLS.includes(state.wall);
   const c = dark ? "#ffffff" : "#1d1d1f";
   const bg = dark ? "#1d1d1f" : "#ffffff";
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="88" height="44" viewBox="0 0 44 22"><rect x="1" y="2" width="37" height="18" rx="5" fill="none" stroke="${c}" stroke-opacity="0.45" stroke-width="1.5"/><rect x="3.5" y="4.5" width="32" height="13" rx="3" fill="${c}"/><rect x="39.5" y="8" width="2.5" height="6" rx="1.2" fill="${c}" fill-opacity="0.45"/><path d="M19.5 15.2s-4.6-2.8-4.6-5.8c0-1.5 1.1-2.6 2.5-2.6.9 0 1.7.5 2.1 1.2.4-.7 1.2-1.2 2.1-1.2 1.4 0 2.5 1.1 2.5 2.6 0 3-4.6 5.8-4.6 5.8z" fill="${bg}"/></svg>`;
-  const img = el("img", "love-batt");
-  img.src = "data:image/svg+xml;utf8," + encodeURIComponent(svg);
-  img.alt = "";
-  return img;
+  const inner = `<rect x="1" y="2" width="37" height="18" rx="5" fill="none" stroke="${c}" stroke-opacity="0.45" stroke-width="1.5"/><rect x="3.5" y="4.5" width="32" height="13" rx="3" fill="${c}"/><rect x="39.5" y="8" width="2.5" height="6" rx="1.2" fill="${c}" fill-opacity="0.45"/><path d="M19.5 15.2s-4.6-2.8-4.6-5.8c0-1.5 1.1-2.6 2.5-2.6.9 0 1.7.5 2.1 1.2.4-.7 1.2-1.2 2.1-1.2 1.4 0 2.5 1.1 2.5 2.6 0 3-4.6 5.8-4.6 5.8z" fill="${bg}"/>`;
+  return svgIcon(inner, 44, 22, 40, 20, "love-batt");
 }
 
 function makeProfile() {
@@ -348,16 +376,10 @@ function menuIcon(name, c, bg) {
     search: `<circle cx="10.5" cy="10.5" r="6" ${s}/><path d="M15 15l5 5" ${s}/>`,
     control: `<rect x="3" y="4" width="18" height="7" rx="3.5" ${s}/><circle cx="6.8" cy="7.5" r="2" fill="${c}"/><rect x="3" y="13" width="18" height="7" rx="3.5" ${s}/><circle cx="17.2" cy="16.5" r="2" fill="${c}"/>`,
   };
-  let svg;
   if (name === "battery") {
-    svg = `<svg xmlns="http://www.w3.org/2000/svg" width="56" height="48" viewBox="0 0 28 24"><rect x="1.5" y="6.5" width="22" height="11" rx="3" fill="none" stroke="${c}" stroke-opacity="0.55" stroke-width="1.2"/><rect x="3.2" y="8.2" width="18.6" height="7.6" rx="1.6" fill="${c}"/><rect x="24.6" y="10" width="1.8" height="4" rx="0.9" fill="${c}" fill-opacity="0.55"/><path d="M13.6 6.8l-4.3 5.7h3l-1.5 4.7 4.6-6h-3.1z" fill="${bg}" stroke="${bg}" stroke-width="0.6" stroke-linejoin="round"/></svg>`;
-  } else {
-    svg = `<svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 24 24">${paths[name]}</svg>`;
+    return svgIcon(`<rect x="1.5" y="6.5" width="22" height="11" rx="3" fill="none" stroke="${c}" stroke-opacity="0.55" stroke-width="1.2"/><rect x="3.2" y="8.2" width="18.6" height="7.6" rx="1.6" fill="${c}"/><rect x="24.6" y="10" width="1.8" height="4" rx="0.9" fill="${c}" fill-opacity="0.55"/><path d="M13.6 6.8l-4.3 5.7h3l-1.5 4.7 4.6-6h-3.1z" fill="${bg}" stroke="${bg}" stroke-width="0.6" stroke-linejoin="round"/>`, 28, 24, 23, 20, "mb-ico wide");
   }
-  const img = el("img", "mb-ico" + (name === "battery" ? " wide" : ""));
-  img.src = "data:image/svg+xml;utf8," + encodeURIComponent(svg);
-  img.alt = "";
-  return img;
+  return svgIcon(paths[name], 24, 24, 16, 16, "mb-ico");
 }
 
 // 만드는 지금 시간: 11월 28일 (토) 오후 4:58
