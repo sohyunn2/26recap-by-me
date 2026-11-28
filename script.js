@@ -2,19 +2,18 @@
 const $ = (id) => document.getElementById(id);
 const STORAGE_KEY = "otaku-2026-recap";
 
-// 부문 10개: 위젯 종류(type), 위치(area: 줄 시작 / 칸 시작 / 줄 끝 / 칸 끝), 색, 빈 칸 기호
-// 노래 + 앨범은 애플뮤직 창 하나로 합침 (album은 area 없음 → 창 안에 같이 그려짐)
+// 부문 9개: 위젯 종류(type), 위치(area: 줄 시작 / 칸 시작 / 줄 끝 / 칸 끝), 색, 빈 칸 기호
+// 앨범 = 애플뮤직 창(앨범 + 최애 수록곡), 노래 = 작은 Now Playing 위젯
 const CATEGORIES = [
   { id: "fav", name: "올해의 최애", type: "photo", area: "1 / 3 / 4 / 5", color: "#ffc2d1", empty: "♥", hint: "예: 제임스님..!!" },
-  { id: "song", name: "올해의 노래", type: "applemusic", area: "1 / 5 / 4 / 8", color: "#ffc9a8", empty: "♪", hint: "곡 제목" },
-  { id: "next", name: "2027 최애 예측", type: "weather", area: "1 / 8 / 4 / 9", color: "#a8dcf0", empty: "?", hint: "예: 흐린 뒤 입덕" },
-  { id: "album", name: "올해의 앨범", type: "inWindow", area: null, color: "#d3bff5", empty: "◎", hint: "앨범 제목" },
-  { id: "off", name: "올해의 오프", type: "cal", area: "4 / 5 / 6 / 6", color: "#ffe08f", empty: "✦", hint: "공연 이름" },
+  { id: "song", name: "올해의 노래", type: "nowplaying", area: "4 / 5 / 5 / 6", color: "#ffc9a8", empty: "♪", hint: "곡 제목" },
+  { id: "next", name: "2027 최애 예측", type: "photo", area: "1 / 8 / 4 / 9", color: "#a8dcf0", empty: "?", hint: "한줄 코멘트" },
+  { id: "album", name: "올해의 앨범", type: "applemusic", area: "1 / 5 / 4 / 8", color: "#d3bff5", empty: "◎", hint: "앨범 제목" },
+  { id: "off", name: "올해의 오프", type: "cal", area: "4 / 4 / 6 / 5", color: "#ffe08f", empty: "✦", hint: "공연 이름" },
   { id: "photo", name: "올해의 사진", type: "photo", area: "3 / 1 / 6 / 3", color: "#a8e6c4", empty: "▣", hint: "한줄 코멘트" },
-  { id: "fancam", name: "올해의 직캠", type: "video", area: "4 / 3 / 6 / 5", color: "#b5c4f7", empty: "▶", hint: "직캠 제목" },
-  { id: "spend", name: "올해의 소비", noPhoto: true, type: "battery", area: "4 / 6 / 5 / 7", color: "#ffb3b3", empty: "₩", hint: "예: ₩1,240,000" },
-  { id: "goods", name: "올해의 굿즈", type: "photo", area: "5 / 6 / 6 / 7", color: "#d9ef9a", empty: "★", hint: "굿즈 이름" },
-  { id: "tea", name: "올해의 떡밥", type: "memo", area: "4 / 7 / 6 / 9", color: "#fff3a6", empty: "!", hint: "예: 입대 발표" },
+  { id: "fancam", name: "올해의 직캠", type: "video", area: "4 / 3 / 6 / 4", color: "#b5c4f7", empty: "▶", hint: "직캠 제목" },
+  { id: "goods", name: "올해의 굿즈", type: "photo", area: "5 / 5 / 6 / 6", color: "#d9ef9a", empty: "★", hint: "굿즈 이름" },
+  { id: "tea", name: "올해의 떡밥", type: "memo", area: "4 / 6 / 6 / 9", color: "#fff3a6", empty: "!", hint: "예: 입대 발표" },
 ];
 
 // 배경화면: 깔끔한 그라데이션 (마지막 하나는 다크)
@@ -115,11 +114,20 @@ function makeWidget(cat) {
     w.append(photoFill(cat, data), el("span", "chip", cat.name), el("div", "cap", cap));
   }
 
-  // 애플뮤직 창: 위 재생바 = 올해의 노래, 앨범 화면 = 올해의 앨범
+  // Now Playing 위젯: 올해의 노래
+  if (cat.type === "nowplaying") {
+    const top = el("div", "np-top");
+    const art = el("div", "np-art");
+    art.append(photoFill(cat, data));
+    top.append(art, el("span", "np-tag", "♪ " + cat.name));
+    w.append(top, el("p", "np-title", cap || "곡 제목"), el("p", "np-artist", data.artist || "가수"));
+  }
+
+  // 애플뮤직 창: 올해의 앨범 + 그 앨범의 최애 수록곡
   if (cat.type === "applemusic") {
-    const albumCat = CATEGORIES.find((c) => c.id === "album");
-    const album = state.cats.album || {};
-    const songTitle = cap || "올해의 노래";
+    const albumCat = cat;
+    const album = data;
+    const songTitle = album.favTrack || "최애 수록곡";
 
     // 상단 툴바: 신호등 버튼 + 재생 버튼 + 지금 재생 중 화면
     const bar = el("div", "am-bar");
@@ -127,12 +135,11 @@ function makeWidget(cat) {
     lights.append(el("i", "r"), el("i", "y"), el("i", "g"));
     const lcd = el("div", "am-lcd");
     const mini = el("div", "am-mini");
-    // 노래 사진 없으면 앨범 사진으로
-    mini.append(data.photo || !album.photo ? photoFill(cat, data) : photoFill(albumCat, album));
+    mini.append(photoFill(albumCat, album));
     const lcdInfo = el("div", "am-lcd-info");
     const prog = el("div", "am-prog");
     prog.append(el("i"));
-    lcdInfo.append(el("p", "am-lcd-title", songTitle), el("p", "am-lcd-sub", cat.name), prog);
+    lcdInfo.append(el("p", "am-lcd-title", songTitle), el("p", "am-lcd-sub", "최애 수록곡"), prog);
     lcd.append(mini, lcdInfo);
     bar.append(lights, el("div", "am-ctrl", "⏮⏸⏭"), lcd);
 
@@ -159,9 +166,8 @@ function makeWidget(cat) {
       btns
     );
     head.append(cover, meta);
-    head.dataset.cat = "album"; // 앨범 부분 누르면 앨범 편집
 
-    // 트랙 목록: 2번 줄이 지금 재생 중인 올해의 노래
+    // 트랙 목록: 2번 줄이 지금 재생 중인 최애 수록곡
     const tracks = el("ol", "am-tracks");
     [["1", "3:12", 58], ["♫", "", 0], ["3", "3:31", 44], ["4", "2:47", 66], ["5", "3:05", 50], ["6", "3:44", 38]].forEach(([no, time, width]) => {
       const li = el("li");
@@ -215,65 +221,29 @@ function makeWidget(cat) {
     w.append(photo, head, grid, ev);
   }
 
-  // 날씨 위젯: 2027 최애 예보
-  if (cat.type === "weather") {
-    const place = el("p", "wx-place", "2027 최애 ");
-    place.append(el("span", "wx-arrow", "➤"));
-    const photo = el("div", "wx-photo");
-    photo.append(data.photo ? photoFill(cat, data) : el("div", "empty-bg", "?"));
-    const list = el("div", "wx-list");
-    [["1월", "☁", "흐림"], ["4월", "☁", "흐림"], ["7월", "☼", "갬"], ["10월", "☀", "맑음"], ["12월", "♥", "입덕"]].forEach(([mo, icon, txt]) => {
-      const row = el("div", mo === "12월" ? "love" : "");
-      row.append(el("span", "", mo), el("b", "", icon), el("span", "", txt));
-      list.append(row);
-    });
-    w.append(
-      place,
-      el("p", "wx-temp", "100°"),
-      el("p", "wx-cond", "☁ " + (cap || "흐린 뒤 입덕")),
-      el("p", "wx-hilo", "최고:∞° 최저:100°"),
-      photo,
-      list
-    );
-  }
-
   if (cat.type === "video") {
     const bar = el("div", "vbar");
     bar.append(el("i"));
     w.classList.add("w-photo");
-    w.append(photoFill(cat, data), el("span", "chip", cat.name), el("div", "play", "▶"), bar, el("div", "cap", cap));
+    w.append(photoFill(cat, data), el("span", "chip", cat.name), bar, el("div", "cap", cap));
   }
 
-  // 배터리 위젯: 통장 잔고 링
-  if (cat.type === "battery") {
-    w.classList.add("dark");
-    const pct = 3;
-    const C = 2 * Math.PI * 24;
-    const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="120" height="120" viewBox="0 0 60 60"><circle cx="30" cy="30" r="24" fill="none" stroke="rgba(255,255,255,0.16)" stroke-width="5.5"/><circle cx="30" cy="30" r="24" fill="none" stroke="#ff453a" stroke-width="5.5" stroke-linecap="round" stroke-dasharray="${(C * pct) / 100} ${C}" transform="rotate(-90 30 30)"/></svg>`;
-    const ring = el("div", "batt-ring");
-    const img = el("img");
-    img.src = "data:image/svg+xml;utf8," + encodeURIComponent(svg);
-    img.alt = "";
-    ring.append(img, el("span", "batt-icon", "₩"));
-    const info = el("div", "batt-info");
-    info.append(el("p", "w-label", "통장 잔고"), el("p", "batt-pct", pct + "%"));
-    const top = el("div", "batt-top");
-    top.append(ring, info);
-    w.append(top, el("p", "batt-cap", cap || "₩???"));
-  }
-
+  // 떡밥: 사진 있으면 위에 사진 꽉 + 아래 작은 글씨 / 없으면 노란 메모지
   if (cat.type === "memo") {
-    const photo = el("div", "memo-photo");
-    const inner = el("div", "inner");
-    inner.append(photoFill(cat, data));
-    photo.append(inner);
-    w.append(
-      el("p", "w-label", "📌 " + cat.name),
-      el("p", cap ? "memo-text" : "memo-text empty", cap || "올해의 떡밥을 적어줘"),
-      el("div", "memo-tape"),
-      photo,
-      el("div", "memo-lines")
-    );
+    if (data.photo) {
+      w.classList.add("has-photo");
+      const pic = el("div", "memo-pic");
+      pic.append(photoFill(cat, data));
+      const foot = el("div", "memo-foot");
+      foot.append(el("span", "tag", "📌 " + cat.name), el("span", "txt", cap));
+      w.append(pic, foot);
+    } else {
+      w.append(
+        el("p", "w-label", "📌 " + cat.name),
+        el("p", cap ? "memo-text" : "memo-text empty", cap || "올해의 떡밥을 적어줘"),
+        el("div", "memo-lines")
+      );
+    }
   }
   return w;
 }
@@ -418,7 +388,8 @@ function renderDock() {
     });
     return;
   }
-  CATEGORIES.forEach((c, i) => {
+  // 사진 없는 부문(소비)은 독에서 뺌
+  CATEGORIES.filter((c) => !c.noPhoto).forEach((c, i) => {
     if (i === 5) dock.append(el("div", "dock-sep"));
     const icon = el("div", "dock-icon");
     icon.dataset.cat = c.id;
@@ -461,8 +432,8 @@ function buildInputs() {
 
 // ----- 위젯 편집 창 -----
 const CAP_LABELS = {
-  fav: "한줄 코멘트", song: "곡 제목", next: "예보 한마디", album: "앨범 제목", off: "공연 이름",
-  photo: "한줄 코멘트", fancam: "직캠 제목", spend: "쓴 돈", goods: "굿즈 이름", tea: "떡밥 한줄",
+  fav: "한줄 코멘트", song: "곡 제목", next: "한줄 코멘트", album: "앨범 제목", off: "공연 이름",
+  photo: "한줄 코멘트", fancam: "직캠 제목", goods: "굿즈 이름", tea: "떡밥 한줄",
 };
 
 function setCat(id, patch) {
@@ -534,7 +505,7 @@ function photoRow({ current, color, symbol, fallback, round, maxSize, save }) {
 }
 
 // 글 입력 칸
-function field(label, value, { placeholder = "", max = 0, type = "text", onInput }) {
+function field(label, value, { placeholder = "", max = 0, type = "text", inputMode = "", onInput }) {
   const wrap = el("label", "sheet-field");
   wrap.append(el("span", "", label));
   const input = el("input");
@@ -542,11 +513,12 @@ function field(label, value, { placeholder = "", max = 0, type = "text", onInput
   input.value = value || "";
   input.placeholder = placeholder;
   if (max) input.maxLength = max;
+  if (inputMode) input.inputMode = inputMode;
   if (type === "date") {
     input.min = "2026-01-01";
     input.max = "2026-12-31";
   }
-  input.addEventListener("input", (e) => onInput(e.target.value));
+  input.addEventListener("input", (e) => onInput(e.target.value, input));
   wrap.append(input);
   return wrap;
 }
@@ -559,7 +531,13 @@ function buildCatSheet(body, c) {
       photoRow({ current: data.photo, color: c.color, symbol: c.empty, maxSize: 600, save: (src) => setCat(c.id, { photo: src }) })
     );
   }
-  body.append(field(CAP_LABELS[c.id], data.caption, { placeholder: c.hint, max: 16, onInput: (v) => setCat(c.id, { caption: v }) }));
+  body.append(field(CAP_LABELS[c.id], data.caption, { placeholder: c.hint, onInput: (v) => setCat(c.id, { caption: v }) }));
+  if (c.id === "song") {
+    body.append(field("가수", data.artist, { placeholder: "가수 이름", onInput: (v) => setCat(c.id, { artist: v }) }));
+  }
+  if (c.id === "album") {
+    body.append(field("최애 수록곡", data.favTrack, { placeholder: "이 앨범에서 제일 좋아하는 곡", onInput: (v) => setCat(c.id, { favTrack: v }) }));
+  }
   if (c.id === "off") {
     body.append(field("공연 날짜", data.date, { type: "date", onInput: (v) => setCat(c.id, { date: v }) }));
   }
