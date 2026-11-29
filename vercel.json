@@ -1,4 +1,5 @@
 {
-  "trailingSlash": false,
-  "rewrites": [{ "source": "/sports", "destination": "/index.html" }]
+  "redirects": [
+    { "source": "/(.*)", "destination": "https://26recap-by-me.pages.dev/$1", "permanent": false }
+  ]
 }
