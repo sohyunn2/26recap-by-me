@@ -70,6 +70,8 @@ const WALLPAPERS = [
   "radial-gradient(circle at 15% 20%, #fff0ee 0%, rgba(255, 240, 238, 0) 45%), radial-gradient(circle at 85% 85%, #f27b78 0%, rgba(242, 123, 120, 0) 55%), linear-gradient(160deg, #fdd5d1 0%, #f4a3a0 100%)",
   "radial-gradient(circle at 15% 20%, #fffdf0 0%, rgba(255, 253, 240, 0) 45%), radial-gradient(circle at 85% 85%, #f3cf5f 0%, rgba(243, 207, 95, 0) 55%), linear-gradient(160deg, #fdf3c8 0%, #f6dd8c 100%)",
   "radial-gradient(circle at 15% 20%, #ffffff 0%, rgba(255, 255, 255, 0) 45%), radial-gradient(circle at 85% 85%, #dcdde3 0%, rgba(220, 221, 227, 0) 55%), linear-gradient(160deg, #fafafb 0%, #e9eaee 100%)",
+  // 검정: 거의 새까맣고 오른쪽 아래 끝만 살짝 희게
+  "radial-gradient(circle at 100% 100%, #a3a3aa 0%, rgba(163, 163, 170, 0.35) 18%, rgba(163, 163, 170, 0) 42%), linear-gradient(160deg, #09090b 0%, #121215 70%, #1c1c20 100%)",
 ];
 
 // 사진 안 넣었을 때 프사 (회색 프사 모양)
@@ -363,10 +365,10 @@ function makeProfile() {
 
 // ----- 메뉴바 (실제 맥북 상단처럼) -----
 const MENU_LEFT = ["Finder", "파일", "편집", "노래", "보기", "제어기", "계정", "윈도우", "도움말"];
-const DARK_WALLS = [5, 8]; // 어두운 배경화면 → 메뉴바 글씨/아이콘 흰색
+const DARK_WALLS = [5, 8, 12]; // 어두운 배경화면 → 메뉴바 글씨/아이콘 흰색
 const WHITE_WALLS = [11]; // 하양 배경화면 → 빈 칸 + 를 회색으로
 // 배경화면마다 형광펜 색 (프로필 바이오 밑줄) — WALLPAPERS 순서랑 같음
-const WALL_PENS = ["#a8c5ef", "#f2b9cc", "#c3b2f0", "#acdfca", "#f2d0ad", "#5b4a9a", "#9fd0f2", "#c9e3a8", "#6b4f94", "#f4a3a0", "#f6dd8c", "#dcdde3"];
+const WALL_PENS = ["#a8c5ef", "#f2b9cc", "#c3b2f0", "#acdfca", "#f2d0ad", "#5b4a9a", "#9fd0f2", "#c9e3a8", "#6b4f94", "#f4a3a0", "#f6dd8c", "#dcdde3", "#4a4a52"];
 
 // 아이콘은 SVG 이미지로 (html2canvas에서도 그대로 찍힘)
 function menuIcon(name, c, bg) {
