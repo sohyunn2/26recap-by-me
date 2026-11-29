@@ -198,6 +198,17 @@ function pinChip(name) {
 }
 
 // ----- 위젯 만들기 -----
+// 부문 이름: 일반 결산의 직캠·오프만 사용자가 바꿀 수 있음 (나머지는 통일감 위해 고정)
+const RENAMABLE = ["fancam", "off"];
+const canRename = (id) => MODE === "otaku" && RENAMABLE.includes(id);
+// "올해의"는 고정, 뒤만 바꿈 (label에는 뒷부분만 저장)
+const RENAME_PREFIX = "올해의 ";
+const renameSuffix = (v) => (v || "").replace(/^올해의\s*/, "").trim();
+function catName(cat) {
+  const suffix = canRename(cat.id) ? renameSuffix((state.cats[cat.id] || {}).label) : "";
+  return suffix ? RENAME_PREFIX + suffix : cat.name;
+}
+
 function makeWidget(cat) {
   const data = state.cats[cat.id] || {};
   const cap = data.caption || "";
@@ -207,7 +218,7 @@ function makeWidget(cat) {
   w.dataset.cat = cat.id; // 누르면 이 부문 편집
 
   if (cat.type === "photo") {
-    w.append(photoFill(cat, data), el("span", "chip", cat.name), el("div", "cap", cap));
+    w.append(photoFill(cat, data), el("span", "chip", catName(cat)), el("div", "cap", cap));
   }
 
   // Now Playing 위젯: 올해의 노래
@@ -215,7 +226,7 @@ function makeWidget(cat) {
     const top = el("div", "np-top");
     const art = el("div", "np-art");
     art.append(photoFill(cat, data));
-    top.append(art, el("span", "np-tag tag-chip", cat.name));
+    top.append(art, el("span", "np-tag tag-chip", catName(cat)));
     w.append(top, el("p", "np-title", MODE === "sports" && cap ? `${cap} 응원가` : cap || TEXT.songTitle), el("p", "np-artist", data.artist || TEXT.songArtist));
   }
 
@@ -277,7 +288,7 @@ function makeWidget(cat) {
 
     main.append(head, tracks, player);
     // 오른쪽 위 부문 이름 알약 (다른 위젯이랑 같은 12px 여백)
-    w.append(side, main, el("span", "tag-chip am-chip", cat.name));
+    w.append(side, main, el("span", "tag-chip am-chip", catName(cat)));
   }
 
   // 캘린더 위젯: 사진 + 공연 날짜 (요일 / 큰 날짜 / 2026년 몇 월) + 공연 이름
@@ -298,7 +309,7 @@ function makeWidget(cat) {
 
     const ev = el("div", "cal-event");
     ev.append(el("i"), el("span", "", cap || TEXT.offEvent));
-    w.append(el("span", "tag-chip cal-chip", cat.name), photo, date);
+    w.append(el("span", "tag-chip cal-chip", catName(cat)), photo, date);
     // 공놀이 버전: 불러온 경기 결과
     if (MODE === "sports" && data.result && data.team) {
       const line = gameLine(data.result, data.team);
@@ -313,13 +324,13 @@ function makeWidget(cat) {
     const bar = el("div", "vbar");
     bar.append(el("i"));
     w.classList.add("w-photo");
-    w.append(photoFill(cat, data), el("span", "chip", cat.name), bar, el("div", "cap", cap));
+    w.append(photoFill(cat, data), el("span", "chip", catName(cat)), bar, el("div", "cap", cap));
   }
 
   // 떡밥: 사진 있으면 위에 사진 꽉 + 아래 작은 글씨 / 없으면 노란 메모지
   // 2026 최고의 순간: 사진이 위젯 전체를 꽉 채우고, 왼쪽 위에 라벨 (설명 글은 없음)
   if (cat.type === "memo") {
-    const chip = pinChip(cat.name);
+    const chip = pinChip(catName(cat));
     chip.classList.add("memo-chip");
     w.append(photoFill(cat, data), chip);
   }
@@ -650,6 +661,7 @@ function openSheet(id) {
   const body = $("sheetBody");
   body.innerHTML = "";
   if (id === "me") buildMeSheet(body);
+  else if (id === "team") buildTeamSheet(body);
   else buildCatSheet(body, CATEGORIES.find((c) => c.id === id));
   $("sheet").classList.add("open");
   document.body.style.overflow = "hidden";
@@ -723,16 +735,138 @@ function field(label, value, { placeholder = "", max = 0, type = "text", inputMo
   return wrap;
 }
 
-// ----- KBO 경기 결과 (공놀이 버전 직관) -----
-// data/kbo-2026.json: 날짜별 경기 목록 (tools/kbo_build.py로 만든 파일)
-const KBO_TEAMS = ["SSG", "LG", "KT", "NC", "두산", "KIA", "롯데", "삼성", "한화", "키움"];
-let kboData = null;
-function loadKbo() {
-  if (!kboData) kboData = fetch("data/kbo-2026.json").then((r) => r.json()).catch(() => ({}));
-  return kboData;
+// ----- 경기 결과 (스포츠 버전 직관): 야구·농구·배구 남녀 -----
+// data/*.json: 날짜별 경기 목록 (tools/kbo_build.py, tools/sports_build.py로 만든 파일)
+const LEAGUES = [
+  { id: "kbo", label: "KBO", file: "data/kbo-2026.json", teams: ["SSG", "LG", "KT", "NC", "두산", "KIA", "롯데", "삼성", "한화", "키움"] },
+  { id: "kbl", label: "KBL", file: "data/kbl-2026.json" },
+  { id: "vm", label: "V-리그 남자부", file: "data/vleague-m-2026.json" },
+  { id: "vw", label: "V-리그 여자부", file: "data/vleague-w-2026.json" },
+];
+const leagueOf = (id) => LEAGUES.find((l) => l.id === id) || LEAGUES[0];
+const leagueData = {};
+function loadLeague(id) {
+  const lg = leagueOf(id);
+  if (!leagueData[lg.id]) leagueData[lg.id] = fetch(lg.file).then((r) => r.json()).catch(() => ({}));
+  return leagueData[lg.id];
 }
-async function findGames(team, date) {
-  const all = await loadKbo();
+// 팀 목록: 야구는 고정 순서, 나머지는 데이터에 나온 팀 (가나다순)
+async function leagueTeams(id) {
+  const lg = leagueOf(id);
+  if (lg.teams) return lg.teams;
+  const all = await loadLeague(id);
+  return [...new Set(Object.values(all).flat().flatMap((g) => [g.away, g.home]))].sort((a, b) => a.localeCompare(b, "ko"));
+}
+// 정식 팀 이름 (KBL·V-리그는 공식 데이터에 있는 이름, 배구는 끝의 "프로배구단"만 뺌)
+const TEAM_FULL = {
+  kbo: { SSG: "SSG 랜더스", LG: "LG 트윈스", KT: "KT 위즈", NC: "NC 다이노스", 두산: "두산 베어스",
+         KIA: "KIA 타이거즈", 롯데: "롯데 자이언츠", 삼성: "삼성 라이온즈", 한화: "한화 이글스", 키움: "키움 히어로즈" },
+  kbl: { KT: "수원 KT 소닉붐", 현대모비스: "울산 현대모비스 피버스", DB: "원주 DB 프로미", 삼성: "서울 삼성 썬더스",
+         LG: "창원 LG 세이커스", SK: "서울 SK 나이츠", KCC: "부산 KCC 이지스", 한국가스공사: "대구 한국가스공사 페가수스",
+         소노: "고양 소노 스카이거너스", 정관장: "안양 정관장 레드부스터스" },
+  vm: { KB손해보험: "KB손해보험 스타즈", OK저축은행: "OK저축은행 읏맨", 대한항공: "대한항공 점보스",
+        삼성화재: "삼성화재 블루팡스", 우리카드: "우리카드 우리WON", 한국전력: "한국전력 VIXTORM",
+        현대캐피탈: "현대캐피탈 스카이워커스" },
+  vw: { GS칼텍스: "GS칼텍스 서울KIXX", IBK기업은행: "IBK기업은행 알토스", SOOP: "SOOP SOOPers",
+        정관장: "정관장 레드스파크스", 페퍼저축은행: "페퍼저축은행 AI PEPPERS", 한국도로공사: "한국도로공사 하이패스",
+        현대건설: "현대건설 힐스테이트", 흥국생명: "흥국생명 핑크스파이더스" },
+};
+const fullTeamName = (league, team) => (team ? (TEAM_FULL[league] || {})[team] || team : "");
+
+// 종목 칩 + 팀 칩 (직관 편집 창, 응원팀 창에서 같이 씀)
+function teamPicker({ league, team, onLeague, onTeam }) {
+  const wrap = el("div", "sheet-field");
+  const leagueChips = el("div", "team-chips league-chips");
+  const teamChips = el("div", "team-chips");
+  let curLeague = league || "kbo";
+  let curTeam = team || "";
+  const drawTeams = async () => {
+    const teams = await leagueTeams(curLeague);
+    teamChips.innerHTML = "";
+    teams.forEach((t) => {
+      const b = el("button", "team-chip" + (curTeam === t ? " on" : ""), t);
+      b.type = "button";
+      b.addEventListener("click", () => {
+        curTeam = curTeam === t ? "" : t; // 한 번 더 누르면 취소
+        teamChips.querySelectorAll(".team-chip").forEach((x) => x.classList.toggle("on", x.textContent === curTeam));
+        onTeam(curTeam, curLeague);
+      });
+      teamChips.append(b);
+    });
+  };
+  LEAGUES.forEach((lg) => {
+    const b = el("button", "team-chip" + (curLeague === lg.id ? " on" : ""), lg.label);
+    b.type = "button";
+    b.addEventListener("click", () => {
+      if (curLeague === lg.id) return;
+      curLeague = lg.id;
+      curTeam = ""; // 종목 바꾸면 팀은 다시 고르기
+      leagueChips.querySelectorAll(".team-chip").forEach((x) => x.classList.toggle("on", x === b));
+      onLeague(curLeague);
+      drawTeams();
+    });
+    leagueChips.append(b);
+  });
+  drawTeams();
+  wrap.append(el("span", "", "종목"), leagueChips, el("span", "team-label", "우리 팀"), teamChips);
+  return wrap;
+}
+
+// ----- 응원팀 (스포츠 버전): 고르면 팀 이름 칸 자동 채우기 -----
+// 비어 있는 칸, 또는 예전 응원팀 이름이 자동으로 들어가 있던 칸만 바꿈 (직접 적은 건 그대로)
+async function setMyTeam(league, team) {
+  const old = state.myTeam || {};
+  const oldFull = fullTeamName(old.league, old.team);
+  const full = fullTeamName(league, team);
+  state.myTeam = { league, team };
+  const auto = (v) => !v || v === oldFull;
+  const album = state.cats.album || {};
+  if (auto(album.caption) && auto(album.artist)) state.cats.album = { ...album, caption: full, artist: full };
+  const song = state.cats.song || {};
+  if (auto(song.artist)) state.cats.song = { ...song, artist: full };
+  const off = state.cats.off || {};
+  if (!off.team || (off.team === old.team && (off.league || "kbo") === (old.league || "kbo"))) {
+    const next = { ...off, league, team, result: null };
+    if (team && off.date) next.result = (await findGames(league, team, off.date))[0] || null;
+    state.cats.off = next;
+  }
+  persist();
+  renderCard();
+  renderMyTeamPanel();
+}
+
+function buildTeamSheet(body) {
+  $("sheetTitle").textContent = "응원팀";
+  const my = state.myTeam || {};
+  const nameEl = el("p", "sheet-result", fullTeamName(my.league, my.team));
+  body.append(
+    el("p", "sheet-note", "고르면 팀 응원가 · 응원가 · 직관 칸에 팀 이름이 자동으로 들어가요"),
+    teamPicker({
+      league: my.league,
+      team: my.team,
+      onLeague: (lg) => {
+        setMyTeam(lg, "");
+        nameEl.textContent = "";
+      },
+      onTeam: (t, lg) => {
+        setMyTeam(lg, t);
+        nameEl.textContent = fullTeamName(lg, t);
+      },
+    }),
+    nameEl
+  );
+}
+
+function renderMyTeamPanel() {
+  const box = $("myTeamPanel");
+  if (!box) return;
+  box.hidden = MODE !== "sports";
+  const my = state.myTeam || {};
+  $("myTeamName").textContent = my.team ? fullTeamName(my.league, my.team) : "아직 안 골랐어요";
+}
+
+async function findGames(league, team, date) {
+  const all = await loadLeague(league);
   return (all[date] || []).filter((g) => g.away === team || g.home === team);
 }
 // 우리 팀 기준 한 줄: "SSG 7 : 10 롯데" + 승/패/무 (취소면 취소 사유)
@@ -817,7 +951,28 @@ function datePicker(value, onPick) {
 
 function buildCatSheet(body, c) {
   const data = state.cats[c.id] || {};
-  $("sheetTitle").textContent = c.name;
+  $("sheetTitle").textContent = catName(c);
+  // 일반 결산 직캠·오프: 부문 이름 바꾸기 (비우면 원래 이름)
+  if (canRename(c.id)) {
+    const nameField = field("부문 이름", renameSuffix(data.label), {
+      placeholder: renameSuffix(c.name), // "직캠" / "오프"
+      max: 8,
+      onInput: (v) => {
+        setCat(c.id, { label: renameSuffix(v) });
+        $("sheetTitle").textContent = catName(c);
+      },
+    });
+    // 입력칸 앞에 고정 글자 "올해의"
+    const row = el("div", "prefix-row");
+    const input = nameField.querySelector("input");
+    row.append(el("span", "prefix", "올해의"), input);
+    // 안내 문구
+    // 받침 있으면 '으로', 없거나 ㄹ받침이면 '로' (오프 → 로, 직캠 → 으로)
+    const code = c.name.charCodeAt(c.name.length - 1) - 0xac00;
+    const josa = code >= 0 && code % 28 !== 0 && code % 28 !== 8 ? "으로" : "로";
+    nameField.append(row, el("span", "rename-note", `비워두면 '${c.name}'${josa} 나와요`));
+    body.append(nameField);
+  }
 
   // 오프: 날짜 칸을 먼저 만들어두고, 사진 고르면 날짜 칸이 비어 있을 때 자동으로 채움
   let dateField = null;
@@ -835,7 +990,7 @@ function buildCatSheet(body, c) {
       if (cur.result) setCat("off", { result: null });
       return;
     }
-    const list = await findGames(cur.team, cur.date);
+    const list = await findGames(cur.league || "kbo", cur.team, cur.date);
     if (!list.length) {
       setCat("off", { result: null });
       resultEl.textContent = "그날은 경기가 없어요";
@@ -848,20 +1003,19 @@ function buildCatSheet(body, c) {
   }
 
   if (useKbo) {
-    teamField = el("div", "sheet-field");
-    const chips = el("div", "team-chips");
-    KBO_TEAMS.forEach((t) => {
-      const b = el("button", "team-chip" + (data.team === t ? " on" : ""), t);
-      b.type = "button";
-      b.addEventListener("click", () => {
-        const next = (state.cats.off || {}).team === t ? "" : t; // 한 번 더 누르면 취소
-        setCat("off", { team: next });
-        chips.querySelectorAll(".team-chip").forEach((x) => x.classList.toggle("on", x.textContent === next));
+    const cur = state.cats.off || {};
+    teamField = teamPicker({
+      league: cur.league,
+      team: cur.team,
+      onLeague: (lg) => {
+        setCat("off", { league: lg, team: "" });
         refreshResult();
-      });
-      chips.append(b);
+      },
+      onTeam: (t) => {
+        setCat("off", { team: t });
+        refreshResult();
+      },
     });
-    teamField.append(el("span", "", "우리 팀 (KBO)"), chips);
   }
 
   if (c.id === "off") {
@@ -1019,6 +1173,13 @@ document.title = TEXT.title;
 document.querySelector("h1").textContent = TEXT.title;
 buildInputs();
 renderCard();
+renderMyTeamPanel();
+if ($("myTeamBtn")) $("myTeamBtn").addEventListener("click", () => openSheet("team"));
+if (MODE === "sports" && !state.teamAsked) {
+  state.teamAsked = true; // 처음 한 번만
+  persist();
+  openSheet("team");
+}
 loadDockIcons();
 fitPreview();
 document.fonts.ready.then(() => {

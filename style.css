@@ -270,6 +270,10 @@ input::placeholder { color: #bdb8b3; }
 .sheet-field { display: grid; gap: 6px; }
 .sheet-field span { font-size: 12px; font-weight: 300; color: var(--sub); }
 .sheet-field input { font-size: 16px; font-weight: 300; }
+.prefix-row { display: flex; align-items: center; gap: 8px; }
+.sheet-field .prefix-row .prefix { flex: none; font-size: 16px; font-weight: 400; color: var(--ink); }
+.prefix-row input { flex: 1; min-width: 0; }
+.sheet-field .rename-note { font-size: 11px; color: var(--sub); }
 
 /* 우리 팀 고르기 (공놀이 버전 직관) */
 .team-chips { display: flex; flex-wrap: wrap; gap: 6px; }
@@ -278,6 +282,12 @@ input::placeholder { color: #bdb8b3; }
   box-shadow: none; font-family: inherit; font-size: 13px; font-weight: 400; color: var(--ink); cursor: pointer;
 }
 .team-chips .team-chip.on { background: var(--accent-deep); border-color: var(--accent-deep); font-weight: 500; }
+.team-label { margin-top: 6px; }
+.sheet-note { font-size: 12px; color: var(--sub); margin-top: -6px; }
+.my-team { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.my-team span { font-size: 15px; font-weight: 400; }
+.my-team button { width: auto; padding: 8px 16px; font-size: 14px; }
+.league-chips { margin-bottom: 2px; }
 .sheet-result { font-size: 14px; font-weight: 400; color: var(--ink); min-height: 18px; margin-top: -4px; }
 
 /* 날짜 고르기 (미니 달력) */
