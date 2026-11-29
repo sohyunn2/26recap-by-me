@@ -46,7 +46,7 @@ const TEXT = {
     statLabel: "최애", statField: "최애 수",
   },
   sports: {
-    title: "⚾️ 2026 공놀이 연말결산 🏀", file: "공놀이연말결산",
+    title: "🏆 2026 스포츠 연말결산 🏆", file: "스포츠연말결산",
     songTitle: "선수 응원가", songArtist: "팀 이름", songArtistLabel: "팀 이름", songArtistHint: "팀 이름",
     albumTitle: "팀 이름", albumArtist: "팀 이름", albumArtistLabel: "팀", favTrackLabel: "최애 응원가",
     offEvent: "경기", offDateLabel: "경기 날짜",
@@ -66,6 +66,10 @@ const WALLPAPERS = [
   "linear-gradient(135deg, #7fbdf0 0%, #a9d6f5 55%, #d6eefb 100%)",
   "linear-gradient(135deg, #b8dcb0 0%, #dcebc0 55%, #f3efc8 100%)",
   "linear-gradient(135deg, #1d1d2b 0%, #34294f 55%, #4e3a6e 100%)",
+  // 요청 들어온 색: 빨강, 노랑, 하양 (1~6번이랑 같은 스타일)
+  "radial-gradient(circle at 15% 20%, #fff0ee 0%, rgba(255, 240, 238, 0) 45%), radial-gradient(circle at 85% 85%, #f27b78 0%, rgba(242, 123, 120, 0) 55%), linear-gradient(160deg, #fdd5d1 0%, #f4a3a0 100%)",
+  "radial-gradient(circle at 15% 20%, #fffdf0 0%, rgba(255, 253, 240, 0) 45%), radial-gradient(circle at 85% 85%, #f3cf5f 0%, rgba(243, 207, 95, 0) 55%), linear-gradient(160deg, #fdf3c8 0%, #f6dd8c 100%)",
+  "radial-gradient(circle at 15% 20%, #ffffff 0%, rgba(255, 255, 255, 0) 45%), radial-gradient(circle at 85% 85%, #dcdde3 0%, rgba(220, 221, 227, 0) 55%), linear-gradient(160deg, #fafafb 0%, #e9eaee 100%)",
 ];
 
 // 사진 안 넣었을 때 프사 (회색 프사 모양)
@@ -360,8 +364,9 @@ function makeProfile() {
 // ----- 메뉴바 (실제 맥북 상단처럼) -----
 const MENU_LEFT = ["Finder", "파일", "편집", "노래", "보기", "제어기", "계정", "윈도우", "도움말"];
 const DARK_WALLS = [5, 8]; // 어두운 배경화면 → 메뉴바 글씨/아이콘 흰색
+const WHITE_WALLS = [11]; // 하양 배경화면 → 빈 칸 + 를 회색으로
 // 배경화면마다 형광펜 색 (프로필 바이오 밑줄) — WALLPAPERS 순서랑 같음
-const WALL_PENS = ["#a8c5ef", "#f2b9cc", "#c3b2f0", "#acdfca", "#f2d0ad", "#5b4a9a", "#9fd0f2", "#c9e3a8", "#6b4f94"];
+const WALL_PENS = ["#a8c5ef", "#f2b9cc", "#c3b2f0", "#acdfca", "#f2d0ad", "#5b4a9a", "#9fd0f2", "#c9e3a8", "#6b4f94", "#f4a3a0", "#f6dd8c", "#dcdde3"];
 
 // 아이콘은 SVG 이미지로 (html2canvas에서도 그대로 찍힘)
 function menuIcon(name, c, bg) {
@@ -499,6 +504,7 @@ function renderCard() {
 
   renderDock();
   $("card").classList.toggle("on-dark", DARK_WALLS.includes(state.wall));
+  $("card").classList.toggle("on-white", WHITE_WALLS.includes(state.wall));
   refreshGlass();
 
   document.querySelectorAll(".swatches button").forEach((b, i) => b.classList.toggle("on", i === state.wall));

@@ -38,6 +38,9 @@ h1 { font-size: 26px; font-weight: 500; letter-spacing: -0.03em; margin: 6px 0; 
 
 .desktop.on-dark { --g-ink: #fff; --g-sub: rgba(235, 235, 245, 0.6); --g-line: rgba(235, 235, 245, 0.16); --g-soft: rgba(255, 255, 255, 0.12); --g-inv: #1d1d1f; }
 
+/* 하양 배경: 흰색 + 가 안 보여서 회색으로 */
+.desktop.on-white .empty-bg, .desktop.on-white .dock-icon .empty-bg { color: rgba(60, 60, 67, 0.3); }
+
 /* 메뉴바 */
 .menubar {
   height: 30px; padding: 0 14px 0 20px; display: flex; justify-content: space-between; align-items: center;
