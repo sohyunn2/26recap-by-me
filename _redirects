@@ -1,3 +1,4 @@
-# Cloudflare Pages용: /sports 주소를 같은 페이지로 연결 (Vercel의 vercel.json이랑 같은 역할)
+# Cloudflare Pages용: /sports 주소를 같은 페이지로 연결 (주소는 /sports 그대로 유지)
+# 주의: 목적지를 /index.html로 쓰면 Pages가 /로 바꿔버려서 덕질 버전이 떠버림 → 꼭 / 로
 /sports/  /sports       301
-/sports   /index.html   200
+/sports   /             200

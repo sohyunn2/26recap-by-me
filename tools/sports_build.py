@@ -49,3 +49,24 @@ for gender, out in (("1", "data/vleague-m-2026.json"), ("2", "data/vleague-w-202
             if LEAGUE.get(lc): g["note"] = LEAGUE[lc]
             vl.setdefault(day, []).append(g)
     save(out, vl)
+
+# ---- 축구 K리그1 ----
+# 팀 이름은 짧은 이름 그대로 ("서울", "서울E", "수원", "수원FC" …). 끝난 경기만.
+for lg, out in (("1", "data/kleague1-2026.json"),):
+    kl, seen = {}, set()
+    for path in sorted(glob.glob(f"data/raw/kleague-{lg}-*.json")):
+        data = (json.load(open(path, encoding="utf-8")) or {}).get("data") or {}
+        for r in data.get("scheduleList") or []:
+            if r.get("endYn") != "Y": continue  # 아직 안 한 경기
+            key = (r.get("leagueId"), r.get("meetSeq"), r.get("gameId"))
+            if key in seen: continue
+            seen.add(key)
+            day = (r.get("gameDate") or "").replace(".", "-")
+            if not day.startswith("2026"): continue
+            g = {"away": r["awayTeamName"], "home": r["homeTeamName"], "as": r["awayGoal"], "hs": r["homeGoal"],
+                 "stadium": r.get("fieldNameFull") or r.get("fieldName") or "", "series": "regular", "_t": r.get("gameTime") or ""}
+            meet = r.get("meetName") or ""
+            if "슈퍼컵" in meet: g["series"] = "post"; g["note"] = "슈퍼컵"
+            elif "승강" in meet or "플레이오프" in meet: g["series"] = "post"; g["note"] = "승강PO" if "승강" in meet else "PO"
+            kl.setdefault(day, []).append(g)
+    save(out, kl)

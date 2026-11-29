@@ -735,13 +735,14 @@ function field(label, value, { placeholder = "", max = 0, type = "text", inputMo
   return wrap;
 }
 
-// ----- 경기 결과 (스포츠 버전 직관): 야구·농구·배구 남녀 -----
+// ----- 경기 결과 (스포츠 버전 직관): 야구·농구·배구 남녀·축구 K리그1 -----
 // data/*.json: 날짜별 경기 목록 (tools/kbo_build.py, tools/sports_build.py로 만든 파일)
 const LEAGUES = [
   { id: "kbo", label: "KBO", file: "data/kbo-2026.json", teams: ["SSG", "LG", "KT", "NC", "두산", "KIA", "롯데", "삼성", "한화", "키움"] },
   { id: "kbl", label: "KBL", file: "data/kbl-2026.json" },
   { id: "vm", label: "V-리그 남자부", file: "data/vleague-m-2026.json" },
   { id: "vw", label: "V-리그 여자부", file: "data/vleague-w-2026.json" },
+  { id: "k1", label: "K리그1", file: "data/kleague1-2026.json" },
 ];
 const leagueOf = (id) => LEAGUES.find((l) => l.id === id) || LEAGUES[0];
 const leagueData = {};
@@ -770,6 +771,9 @@ const TEAM_FULL = {
   vw: { GS칼텍스: "GS칼텍스 서울KIXX", IBK기업은행: "IBK기업은행 알토스", SOOP: "SOOP SOOPers",
         정관장: "정관장 레드스파크스", 페퍼저축은행: "페퍼저축은행 AI PEPPERS", 한국도로공사: "한국도로공사 하이패스",
         현대건설: "현대건설 힐스테이트", 흥국생명: "흥국생명 핑크스파이더스" },
+  k1: { 강원: "강원FC", 광주: "광주FC", 김천: "김천 상무", 대전: "대전 하나 시티즌", 부천: "부천FC1995",
+        서울: "FC서울", 안양: "FC안양", 울산: "울산 HD", 인천: "인천 유나이티드", 전북: "전북 현대 모터스",
+        제주: "제주SK FC", 포항: "포항 스틸러스" },
 };
 const fullTeamName = (league, team) => (team ? (TEAM_FULL[league] || {})[team] || team : "");
 
@@ -1104,7 +1108,10 @@ window.addEventListener("resize", fitPreview);
 // 폰에서는 공유 창을 바로 띄워야 해서, 내용이 바뀔 때마다 미리 이미지를 만들어둠
 let imagePromise = null;
 let imageTimer = null;
-const isMobile = /iPhone|iPad|iPod|Android/i.test(navigator.userAgent);
+// 아이폰·아이패드만 공유 창으로 저장 (갤럭시 등 안드로이드는 공유 창에 '이미지 저장'이 없고,
+// 이미지 만드는 데 오래 걸리면 공유 창 자체가 막힘 → 그냥 다운로드로 저장)
+const isIOS = /iPhone|iPad|iPod/i.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
+const isAndroid = /Android/i.test(navigator.userAgent);
 
 function makeImage() {
   return (async () => {
@@ -1138,11 +1145,16 @@ $("saveBtn").addEventListener("click", async () => {
     toast("이미지를 못 만들었어, 한 번 더 눌러줘");
     return;
   }
+  if (!blob) {
+    imagePromise = null;
+    toast("이미지를 못 만들었어, 한 번 더 눌러줘");
+    return;
+  }
   const fileName = `2026_${TEXT.file}${state.me.nick ? "_" + state.me.nick : ""}.png`;
   const file = new File([blob], fileName, { type: "image/png" });
 
-  // 폰: 공유 창 → "이미지 저장" 누르면 사진첩에 저장됨
-  if (isMobile && navigator.canShare && navigator.canShare({ files: [file] })) {
+  // 아이폰: 공유 창 → "이미지 저장" 누르면 사진첩에 저장됨
+  if (isIOS && navigator.canShare && navigator.canShare({ files: [file] })) {
     try {
       await navigator.share({ files: [file] });
     } catch (e) {
@@ -1151,13 +1163,15 @@ $("saveBtn").addEventListener("click", async () => {
     return;
   }
 
-  // 컴퓨터: 바로 다운로드
+  // 컴퓨터·안드로이드: 바로 다운로드 (갤럭시는 '다운로드' 폴더 → 갤러리에서도 보임)
   const link = document.createElement("a");
   link.download = fileName;
   link.href = URL.createObjectURL(blob);
+  document.body.append(link);
   link.click();
-  setTimeout(() => URL.revokeObjectURL(link.href), 1000);
-  toast("이미지 저장 완료!");
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(link.href), 60000);
+  toast(isAndroid ? "저장 완료! 갤러리나 '다운로드' 폴더에 있어" : "이미지 저장 완료!", isAndroid ? 3500 : undefined);
 });
 
 $("resetBtn").addEventListener("click", () => {

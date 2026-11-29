@@ -34,4 +34,17 @@ for sc in 022 023; do            # 022 = 2025-26, 023 = 2026-27
     done
   done
 done
+echo "== 축구 K리그1 (2026 시즌, 2~12월) =="
+for lg in 1; do                  # 1 = K리그1 (2부 K리그2는 2로 바꾸면 됨)
+  for m in 02 03 04 05 06 07 08 09 10 11 12; do
+    curl -s -m 30 -X POST "https://www.kleague.com/getScheduleList.do" \
+      -H "Content-Type: application/json; charset=utf-8" -H "Accept: application/json, text/plain, */*" \
+      -H "Accept-Language: ko-KR" -H "Origin: https://www.kleague.com" -H "Referer: https://www.kleague.com/schedule.do" \
+      -H "User-Agent: Mozilla/5.0" \
+      --data "{\"year\":\"2026\",\"month\":\"$m\",\"leagueId\":\"$lg\"}" \
+      -o "data/raw/kleague-$lg-$m.json"
+    echo "K리그$lg ${m}월: $(wc -c < "data/raw/kleague-$lg-$m.json") bytes"
+    sleep 1
+  done
+done
 echo "끝! Claude한테 다 받았다고 말해줘"
