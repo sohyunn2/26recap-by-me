@@ -1,0 +1,9 @@
+# 사이트에 안 올릴 것 (Cloudflare 업로드 제외)
+.git
+.gitignore
+.assetsignore
+wrangler.jsonc
+vercel.json
+tools
+data/raw
+node_modules
