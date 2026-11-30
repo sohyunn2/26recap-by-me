@@ -129,7 +129,9 @@ function shrinkImage(file, maxSize) {
         canvas.width = Math.round(img.width * r);
         canvas.height = Math.round(img.height * r);
         canvas.getContext("2d").drawImage(img, 0, 0, canvas.width, canvas.height);
-        resolve(canvas.toDataURL("image/jpeg", 0.85));
+        const url = canvas.toDataURL("image/jpeg", 0.85);
+        canvas.width = canvas.height = 0; // 메모리 반납 (아이폰 캔버스 한도)
+        resolve(url);
       };
       img.src = reader.result;
     };
@@ -172,6 +174,7 @@ function svgIcon(inner, vbW, vbH, w, h, className) {
       c.height = h * 3;
       c.getContext("2d").drawImage(tmp, 0, 0, c.width, c.height);
       iconCache[svg] = c.toDataURL("image/png");
+      c.width = c.height = 0;
       img.src = iconCache[svg];
     } catch {
       iconCache[svg] = svgSrc; // 변환 못 하면 SVG 그대로
@@ -466,6 +469,7 @@ async function makeWallBlur(i) {
     octx.imageSmoothingQuality = "high";
     octx.drawImage(small, 0, 0, 320, 200);
     blurCache[i] = out.toDataURL("image/jpeg", 0.9);
+    shot.width = shot.height = small.width = small.height = out.width = out.height = 0;
   } finally {
     tmp.remove();
   }
@@ -567,7 +571,9 @@ function trimIcon(src) {
         const o = out.getContext("2d");
         o.imageSmoothingQuality = "high";
         o.drawImage(c, cx - size / 2, cy - size / 2, size, size, 0, 0, 256, 256);
-        resolve(out.toDataURL("image/png"));
+        const url = out.toDataURL("image/png");
+        c.width = c.height = out.width = out.height = 0;
+        resolve(url);
       } catch {
         resolve(src); // 파일을 직접 열어서 픽셀을 못 읽을 때 → 원본 그대로
       }
@@ -1193,23 +1199,32 @@ function makeImage() {
       logging: false,
       onclone: (doc) => (doc.getElementById("scaler").style.transform = "none"), // 줄이기 전 원래 크기로 찍기
     });
-    return new Promise((resolve) => canvas.toBlob(resolve, "image/png"));
+    return new Promise((resolve) =>
+      canvas.toBlob((blob) => {
+        canvas.width = canvas.height = 0; // 2560×1600 캔버스 메모리 바로 반납
+        resolve(blob);
+      }, "image/png")
+    );
   })();
 }
 
+let imageQueue = Promise.resolve(); // 한 번에 하나씩만 만들기
 function scheduleImage() {
   imagePromise = null;
   clearTimeout(imageTimer);
   imageTimer = setTimeout(() => {
-    imagePromise = makeImage();
-    imagePromise.catch(() => (imagePromise = null));
+    const p = (imageQueue = imageQueue.catch(() => {}).then(makeImage));
+    imagePromise = p;
+    p.catch(() => {
+      if (imagePromise === p) imagePromise = null;
+    });
   }, 800);
 }
 
 $("saveBtn").addEventListener("click", async () => {
   let blob;
   try {
-    blob = await (imagePromise || (imagePromise = makeImage()));
+    blob = await (imagePromise || (imagePromise = imageQueue = imageQueue.catch(() => {}).then(makeImage)));
   } catch (e) {
     console.error(e);
     imagePromise = null;

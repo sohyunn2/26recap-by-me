@@ -352,3 +352,28 @@ textarea {
 .save-msg { margin: 12px 0 10px; font-size: 13px; line-height: 1.5; color: var(--sub); }
 .save-msg b { color: var(--ink); font-weight: 500; }
 .save-close { width: 100%; padding: 10px; border: 0; border-radius: 10px; background: var(--accent); font: inherit; font-size: 14px; color: var(--ink); cursor: pointer; }
+
+/* 점검 시간 안내 화면 */
+.maintenance {
+  position: fixed; inset: 0; z-index: 1000; display: flex; align-items: center; justify-content: center; padding: 24px;
+  background: linear-gradient(180deg, #ffffff 0%, #f3f1f6 100%);
+}
+.maintenance[hidden] { display: none; }
+.maintenance-box { text-align: center; line-height: 1.6; color: var(--ink); }
+.maintenance-emoji { font-size: 40px; margin-bottom: 8px; }
+.maintenance-box h2 { font-size: 20px; font-weight: 500; margin-bottom: 10px; }
+.maintenance-box p { font-size: 14px; }
+.maintenance-box b { font-weight: 500; }
+.maintenance-sub { margin-top: 14px; color: var(--sub); font-size: 13px !important; }
+
+/* 점검 예정 알림 (맨 위 띠) */
+.mt-notice {
+  position: sticky; top: 0; z-index: 900; display: flex; align-items: center; justify-content: center; gap: 10px;
+  padding: 10px 14px; background: #fff4d6; color: #5c4a1a; font-size: 13px; line-height: 1.5; text-align: center;
+}
+.mt-notice[hidden] { display: none; }
+.mt-notice b { font-weight: 500; }
+.mt-notice-close {
+  width: auto; flex: none; padding: 2px 6px; background: none; border: 0; border-radius: 6px;
+  color: #8a7440; font-size: 13px; line-height: 1;
+}
