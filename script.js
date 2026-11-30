@@ -662,8 +662,10 @@ function setMe(patch) {
 function openSheet(id) {
   const body = $("sheetBody");
   body.innerHTML = "";
+  $("sheetDone").textContent = id === "report" ? "닫기" : "완료";
   if (id === "me") buildMeSheet(body);
   else if (id === "team") buildTeamSheet(body);
+  else if (id === "report") buildReportSheet(body);
   else buildCatSheet(body, CATEGORIES.find((c) => c.id === id));
   $("sheet").classList.add("open");
   document.body.style.overflow = "hidden";
@@ -1098,6 +1100,70 @@ function buildMeSheet(body) {
   );
 }
 
+// ----- 오류 신고: 팝업에서 쓰고 보내면 → /api/report (functions/api/report.js) → 디스코드 -----
+function buildReportSheet(body) {
+  $("sheetTitle").textContent = "오류 신고하기";
+  const msgWrap = el("label", "sheet-field");
+  const msg = el("textarea");
+  msg.rows = 5;
+  msg.maxLength = 1000;
+  msg.placeholder = "어떤 문제가 있었는지 알려주세요\n예: 저장 버튼을 누르면 아무 반응이 없어요";
+  msgWrap.append(el("span", "", "어떤 문제인가요? (필수)"), msg);
+
+  let device = "", contact = "";
+  const deviceField = field("기기 / 브라우저", "", {
+    placeholder: "예: 갤럭시 S24 / 트위터 앱에서 열었어요",
+    max: 100,
+    onInput: (v) => (device = v),
+  });
+  const contactField = field("답변 받을 트위터 아이디 (선택)", "", { placeholder: "@아이디", max: 60, onInput: (v) => (contact = v) });
+
+  // 봇 막기용 숨은 칸 (사람은 안 보여서 안 채움)
+  const trap = el("input", "report-trap");
+  trap.tabIndex = -1;
+  trap.autocomplete = "off";
+  trap.setAttribute("aria-hidden", "true");
+
+  const send = el("button", "", "보내기");
+  send.type = "button";
+  send.addEventListener("click", async () => {
+    const message = msg.value.trim();
+    if (message.length < 2) {
+      toast("어떤 문제인지 적어주세요");
+      msg.focus();
+      return;
+    }
+    send.disabled = true;
+    send.textContent = "보내는 중…";
+    try {
+      const res = await fetch("/api/report", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          message, device, contact, website: trap.value, mode: MODE,
+          ua: navigator.userAgent,
+          screen: `${screen.width}×${screen.height} (창 ${innerWidth}×${innerHeight})`,
+        }),
+      });
+      if (!res.ok) throw new Error(res.status);
+      closeSheet();
+      toast("개발자에게 전달했어요 📩", 2500);
+    } catch (e) {
+      console.error(e);
+      send.disabled = false;
+      send.textContent = "보내기";
+      toast("전송에 실패했어요, 잠시 후 다시 눌러주세요", 2500);
+    }
+  });
+
+  body.append(
+    el("p", "sheet-note", "기기 정보(폰 종류, 브라우저, 화면 크기)는 자동으로 같이 보내져요"),
+    msgWrap, deviceField, contactField, trap, send
+  );
+  setTimeout(() => msg.focus(), 50);
+}
+if ($("reportBtn")) $("reportBtn").addEventListener("click", () => openSheet("report"));
+
 // ----- 미리보기를 화면 폭에 맞게 줄이기 -----
 function fitPreview() {
   const scale = $("preview").clientWidth / 1280;
@@ -1173,8 +1239,31 @@ $("saveBtn").addEventListener("click", async () => {
   link.click();
   link.remove();
   setTimeout(() => URL.revokeObjectURL(link.href), 60000);
-  toast(isAndroid ? "저장 완료! 갤러리나 '다운로드' 폴더에 있어" : "이미지 저장 완료!", isAndroid ? 3500 : undefined);
+  if (isAndroid) showSaveView(blob); // 트위터 앱 안 브라우저 등은 다운로드가 조용히 막혀서, 이미지를 직접 띄워 꾹 눌러 저장하게
+  else toast("이미지 저장 완료!");
 });
+
+// 안드로이드용: 완성 이미지를 화면에 크게 띄움 → 꾹 눌러서 '이미지 다운로드/저장'
+function showSaveView(blob) {
+  const reader = new FileReader();
+  reader.onload = () => {
+    const wrap = el("div", "save-view");
+    const box = el("div", "save-box");
+    const img = document.createElement("img");
+    img.src = reader.result; // blob 주소보다 data 주소가 '꾹 눌러 저장'이 더 잘 됨
+    img.alt = "2026 연말결산 이미지";
+    const msg = el("p", "save-msg");
+    msg.innerHTML = "다운로드 폴더에 저장됐어!<br>안 보이면 위 사진을 <b>꾹 눌러서</b> 저장해줘";
+    const close = el("button", "save-close", "닫기");
+    close.type = "button";
+    close.addEventListener("click", () => wrap.remove());
+    wrap.addEventListener("click", (e) => { if (e.target === wrap) wrap.remove(); });
+    box.append(img, msg, close);
+    wrap.append(box);
+    document.body.append(wrap);
+  };
+  reader.readAsDataURL(blob);
+}
 
 $("resetBtn").addEventListener("click", () => {
   if (!confirm("입력한 내용을 전부 지울까?")) return;

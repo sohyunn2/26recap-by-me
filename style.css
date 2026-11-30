@@ -241,7 +241,19 @@ input[type="text"], input[type="date"] {
   width: 100%; padding: 12px; border: 1px solid var(--line); border-radius: 12px;
   font-size: 15px; font-family: inherit; background: #fafafa; color: var(--ink);
 }
-input::placeholder { color: #bdb8b3; }
+input::placeholder, textarea::placeholder { color: #bdb8b3; }
+textarea {
+  width: 100%; padding: 12px; border: 1px solid var(--line); border-radius: 12px; resize: vertical;
+  font-size: 16px; font-weight: 300; font-family: inherit; line-height: 1.5; background: #fafafa; color: var(--ink);
+}
+/* 오류 신고 */
+.report-line { margin: -10px 0 20px; text-align: center; font-size: 12px; color: var(--sub); }
+.report-link {
+  width: auto; padding: 0; background: none; border: none; border-radius: 0;
+  font-size: 12px; color: var(--sub); text-decoration: underline; text-underline-offset: 2px;
+}
+.report-link:active { transform: none; }
+.report-trap { position: absolute; left: -9999px; width: 1px; height: 1px; opacity: 0; }
 
 .swatches { display: flex; gap: 10px; flex-wrap: wrap; }
 .swatches button { width: 44px; height: 44px; padding: 0; border-radius: 12px; box-shadow: none; border: 2px solid #fff; outline: 1.5px solid var(--line); }
@@ -328,3 +340,14 @@ input::placeholder { color: #bdb8b3; }
   opacity: 0; pointer-events: none; transition: 0.25s; z-index: 30; /* 편집 창 위에 보이게 */
 }
 .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+/* 안드로이드 저장 화면: 완성 이미지를 띄워서 꾹 눌러 저장 */
+.save-view {
+  position: fixed; inset: 0; z-index: 200; background: rgba(20, 20, 24, 0.55);
+  display: flex; align-items: center; justify-content: center; padding: 20px;
+}
+.save-box { width: 100%; max-width: 560px; background: #fff; border-radius: 18px; padding: 14px; text-align: center; }
+.save-box img { width: 100%; border-radius: 10px; display: block; -webkit-touch-callout: default; user-select: auto; }
+.save-msg { margin: 12px 0 10px; font-size: 13px; line-height: 1.5; color: var(--sub); }
+.save-msg b { color: var(--ink); font-weight: 500; }
+.save-close { width: 100%; padding: 10px; border: 0; border-radius: 10px; background: var(--accent); font: inherit; font-size: 14px; color: var(--ink); cursor: pointer; }

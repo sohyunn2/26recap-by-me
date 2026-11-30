@@ -7,3 +7,4 @@ vercel.json
 tools
 data/raw
 node_modules
+functions
