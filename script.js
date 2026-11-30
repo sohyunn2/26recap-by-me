@@ -1363,6 +1363,7 @@ const isAndroid = /Android/i.test(navigator.userAgent);
 // html2canvas는 배경 사진을 '화면 크기'로 줄였다가 2배로 늘려 그려서 흐려짐 (작은 칸일수록 심함)
 // → 저장하기 전에 칸 크기 × 2에 딱 맞게 곱게 줄인 사진을 만들어 <img>로 바꿔 끼움
 const SAVE_SCALE = 2; // 저장 이미지 배율 (html2canvas scale과 같게)
+const USE_SHARP = true;
 function loadImg(src) {
   return new Promise((resolve, reject) => {
     const img = new Image();
@@ -1403,11 +1404,12 @@ function coverResize(img, W, H, x = 50, y = 50, z = 1) {
   o.imageSmoothingQuality = "high";
   o.drawImage(cur, 0, 0, W, H);
   cur.width = cur.height = 0;
-  // 안전장치: 가운데가 투명하면(그리기 실패) 원래 방식으로 → 사진이 사라지는 일 없게
-  if (o.getImageData(W >> 1, H >> 1, 1, 1).data[3] === 0) return null;
-  const url = out.toDataURL("image/jpeg", 0.92);
-  out.width = out.height = 0;
-  return url.length > 1000 ? url : null;
+  // 안전장치: 가운데가 투명하면(그리기 실패) 안 씀 → 밑에 원래 사진이 그대로 찍힘
+  if (o.getImageData(W >> 1, H >> 1, 1, 1).data[3] === 0) {
+    out.width = out.height = 0;
+    return null;
+  }
+  return out; // 이미 그려진 canvas 그대로 (이미지 로딩 단계가 없어서 아이폰에서도 안정적)
 }
 async function sharpPhotos() {
   const nodes = [...$("card").querySelectorAll(".photo-bg")];
@@ -1426,30 +1428,42 @@ async function sharpPhotos() {
   );
 }
 
+// 선명한 사진(canvas)을 '진짜 화면'의 사진 칸 위에 잠깐 겹쳐 놓고 찍은 뒤 바로 치움
+// - onclone에서 새 <img>를 만들면 아이폰 사파리가 크기를 0으로 읽어서 사진이 빠짐 → 이미 그려진 canvas를 원본 DOM에 넣음
+// - 겹친 사진이 혹시 안 그려져도 밑에 원래 사진이 그대로 있어서 사진이 사라지지 않음
+async function addSharpLayers() {
+  const nodes = [...$("card").querySelectorAll(".photo-bg")];
+  const sharp = await sharpPhotos(); // 칸마다 크기 × 2로 미리 잘라 그린 canvas
+  const added = [];
+  nodes.forEach((n, i) => {
+    const c = sharp[i];
+    if (!c) return;
+    c.className = "sharp-layer";
+    n.after(c);
+    added.push(c);
+  });
+  return () =>
+    added.forEach((c) => {
+      c.remove();
+      c.width = c.height = 0; // 메모리 반납
+    });
+}
+
 function makeImage() {
   return (async () => {
     await document.fonts.ready;
-    const sharp = await sharpPhotos();
-    const canvas = await html2canvas($("card"), {
-      scale: SAVE_SCALE,
-      backgroundColor: null,
-      logging: false,
-      onclone: (doc) => {
-        doc.getElementById("scaler").style.transform = "none"; // 줄이기 전 원래 크기로 찍기
-        // html2canvas는 '배경 이미지'를 화면 크기로 먼저 줄였다가 2배로 키워서 흐려짐 → <img>로 바꿔 끼우면 선명하게 찍힘
-        doc.querySelectorAll("#card .photo-bg").forEach((n, i) => {
-          if (!sharp[i]) return;
-          n.style.backgroundImage = "none";
-          n.style.transform = "none"; // 확대는 이미 사진에 반영됨
-          const img = doc.createElement("img");
-          img.src = sharp[i];
-          img.alt = "";
-          img.style.cssText = "position:absolute;left:0;top:0;width:100%;height:100%;display:block;";
-          n.append(img);
-        });
-      },
-    });
-    return new Promise((resolve) => canvas.toBlob(resolve, "image/png"));
+    const cleanup = USE_SHARP ? await addSharpLayers().catch(() => () => {}) : () => {};
+    try {
+      const canvas = await html2canvas($("card"), {
+        scale: SAVE_SCALE,
+        backgroundColor: null,
+        logging: false,
+        onclone: (doc) => (doc.getElementById("scaler").style.transform = "none"), // 줄이기 전 원래 크기로 찍기
+      });
+      return await new Promise((resolve) => canvas.toBlob(resolve, "image/png"));
+    } finally {
+      cleanup();
+    }
   })();
 }
 
