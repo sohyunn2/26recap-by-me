@@ -117,8 +117,6 @@ function el(tag, className, text) {
   return node;
 }
 
-// 큰 칸은 사진을 더 크게(1000px) 저장해야 저장 이미지(2배 크기)에서 안 흐려짐. 작은 칸은 600px로 충분 (저장 공간 아끼기)
-const BIG_PHOTO = ["fav", "photo", "fancam", "next", "album"];
 // 사진 줄이기 (긴 쪽 maxSize, 비율 유지) → 위젯에선 cover로 꽉 채워 보여줌
 function shrinkImage(file, maxSize) {
   return new Promise((resolve) => {
@@ -141,22 +139,12 @@ function shrinkImage(file, maxSize) {
 
 // 사진 칸: 사진 있으면 꽉 채우고, 없으면 반투명 + "+" (독은 부문 기호)
 function photoFill(cat, data, symbol = "+") {
-  if (data.photo) return photoBg(data.photo, data.pos);
+  if (data.photo) {
+    const bg = el("div", "photo-bg");
+    bg.style.backgroundImage = `url("${data.photo}")`;
+    return bg;
+  }
   return el("div", "empty-bg", symbol);
-}
-// 사진 칸: 위치(x, y: 0~100%)·확대(z: 1~2배)는 사용자가 편집 창에서 맞춘 값
-function photoBg(src, pos) {
-  const bg = el("div", "photo-bg");
-  bg.style.backgroundImage = `url("${src}")`;
-  applyPos(bg, pos);
-  return bg;
-}
-function applyPos(node, pos) {
-  const { x = 50, y = 50, z = 1 } = pos || {};
-  node.style.backgroundPosition = `${x}% ${y}%`;
-  node.style.transformOrigin = `${x}% ${y}%`;
-  node.style.transform = z > 1 ? `scale(${z})` : "";
-  Object.assign(node.dataset, { x, y, z }); // 저장 이미지 만들 때 씀
 }
 
 // ----- 코드로 그린 아이콘 (SVG) -----
@@ -366,7 +354,7 @@ function makeProfile() {
   w.dataset.cat = "me";
   const top = el("div", "prof-top");
   const avatar = el("div", "prof-avatar");
-  avatar.append(photoBg(state.me.photo || DEFAULT_ME, state.me.photo ? state.me.photoPos : null));
+  avatar.style.backgroundImage = `url("${state.me.photo || DEFAULT_ME}")`;
   const names = el("div");
   names.append(el("p", "prof-nick", state.me.nick || "닉네임"), el("p", "prof-handle", state.me.handle || "@"));
   top.append(avatar, names);
@@ -688,7 +676,7 @@ function closeSheet() {
 }
 
 // 사진 칸: 미리보기 + 고르기 / 지우기
-function photoRow({ current, color, symbol, fallback, round, maxSize, save, onFile, pos, savePos, frame }) {
+function photoRow({ current, color, symbol, fallback, round, maxSize, save, onFile }) {
   const row = el("div", "sheet-photo");
   const thumb = el("div", "sheet-thumb" + (round ? " round" : ""));
   const paint = (src) => {
@@ -698,8 +686,6 @@ function photoRow({ current, color, symbol, fallback, round, maxSize, save, onFi
     thumb.textContent = img ? "" : symbol;
   };
   paint(current);
-  const canCrop = !!(savePos && frame);
-  let cur = current, curPos = pos; // 지금 들어가 있는 사진과 위치
 
   const btns = el("div", "sheet-photo-btns");
   const pick = el("label", "sheet-btn", current ? "사진 바꾸기" : "사진 고르기");
@@ -708,179 +694,30 @@ function photoRow({ current, color, symbol, fallback, round, maxSize, save, onFi
   file.accept = "image/*";
   file.hidden = true;
   pick.append(file);
-  const adjust = el("button", "sheet-btn ghost", "위치 조정");
-  adjust.type = "button";
-  adjust.hidden = !current || !canCrop;
   const clear = el("button", "sheet-btn ghost", "사진 지우기");
   clear.type = "button";
   clear.hidden = !current;
 
-  const apply = (src, p) => {
-    cur = src;
-    curPos = p;
-    save(src);
-    if (savePos) savePos(p);
-    paint(src);
-    pick.firstChild.textContent = src ? "사진 바꾸기" : "사진 고르기";
-    adjust.hidden = !src || !canCrop;
-    clear.hidden = !src;
-  };
-
-  // 사진 고르면 → 바로 '사진 맞추기' 화면 (트위터·인스타처럼). 취소하면 안 바뀜
   file.addEventListener("change", async (e) => {
     const f = e.target.files[0];
-    file.value = "";
     if (!f) return;
     if (onFile) onFile(f); // 줄이기 전 원본으로 (사진 날짜 읽기용)
     const src = await shrinkImage(f, maxSize);
-    if (!canCrop) return apply(src, null);
-    const p = await openCropper(src, null, frame(), round);
-    if (p !== undefined) apply(src, p);
+    save(src);
+    paint(src);
+    pick.firstChild.textContent = "사진 바꾸기";
+    clear.hidden = false;
+    file.value = "";
   });
-  // 이미 넣은 사진 다시 맞추기 (버튼이나 작은 사진 눌러도 됨)
-  const reopen = async () => {
-    if (!cur || !canCrop) return;
-    const p = await openCropper(cur, curPos, frame(), round);
-    if (p !== undefined) apply(cur, p);
-  };
-  adjust.addEventListener("click", reopen);
-  thumb.addEventListener("click", reopen);
-  clear.addEventListener("click", () => apply(null, null));
-
-  btns.append(pick, adjust, clear);
+  clear.addEventListener("click", () => {
+    save(null);
+    paint(null);
+    pick.firstChild.textContent = "사진 고르기";
+    clear.hidden = true;
+  });
+  btns.append(pick, clear);
   row.append(thumb, btns);
   return row;
-}
-
-// 사진 맞추기 화면 (전체 화면). 완료 → 위치 값, 취소 → undefined
-function openCropper(src, startPos, frameSize, round) {
-  return new Promise((resolve) => {
-    let picked = startPos || null;
-    const layer = el("div", "cropper");
-    const bar = el("div", "cropper-bar");
-    const cancel = el("button", "cropper-btn", "취소");
-    const done = el("button", "cropper-btn strong", "완료");
-    cancel.type = done.type = "button";
-    bar.append(cancel, el("p", "cropper-title", "사진 맞추기"), done);
-    const body = photoAdjuster(src, startPos, frameSize, round, (p) => (picked = p));
-    body.classList.add("cropper-body");
-    layer.append(bar, body);
-    document.body.append(layer);
-    const close = (v) => {
-      layer.remove();
-      resolve(v);
-    };
-    cancel.addEventListener("click", () => close(undefined));
-    done.addEventListener("click", () => close(picked));
-  });
-}
-
-// 사진 전체를 크게 띄우고, 가운데 '칸' 틀 안에 들어오도록 사진을 움직이고 키우는 방식
-// (틀 밖은 어둡게 보임 · 한 손가락 끌기 = 이동, 두 손가락 벌리기 / 마우스 휠 = 확대)
-function photoAdjuster(src, startPos, [fw, fh], round, onPos) {
-  let { x = 50, y = 50, z = 1 } = startPos || {};
-  const Z_MAX = 2;
-  const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
-
-  const stage = el("div", "crop-stage");
-  const img = el("img", "crop-img");
-  img.alt = "";
-  img.draggable = false;
-  img.src = src;
-  const frame = el("div", "crop-frame" + (round ? " round" : ""));
-  stage.append(img, frame);
-
-  let geo = null; // 틀 위치·크기
-  const layout = () => {
-    const sw = stage.clientWidth, sh = stage.clientHeight;
-    if (!sw || !img.naturalWidth) return;
-    const k = Math.min((sw * 0.74) / fw, (sh * 0.74) / fh);
-    const w = fw * k, h = fh * k;
-    geo = { fx: (sw - w) / 2, fy: (sh - h) / 2, w, h };
-    Object.assign(frame.style, { left: geo.fx + "px", top: geo.fy + "px", width: w + "px", height: h + "px" });
-    draw();
-  };
-  // 위젯과 똑같은 계산: 틀을 꽉 채우고(cover) → x·y% 위치 → z배
-  const draw = () => {
-    if (!geo) return;
-    const s0 = Math.max(geo.w / img.naturalWidth, geo.h / img.naturalHeight);
-    const dw = img.naturalWidth * s0 * z, dh = img.naturalHeight * s0 * z;
-    Object.assign(img.style, {
-      width: dw + "px",
-      height: dh + "px",
-      left: geo.fx + (x / 100) * (geo.w - dw) + "px",
-      top: geo.fy + (y / 100) * (geo.h - dh) + "px",
-    });
-  };
-  const commit = () => onPos(x === 50 && y === 50 && z === 1 ? null : { x: +x.toFixed(1), y: +y.toFixed(1), z: +z.toFixed(2) });
-
-  img.addEventListener("load", layout);
-  new ResizeObserver(layout).observe(stage);
-
-  // 손가락 / 마우스
-  const pts = new Map();
-  let pinch = null;
-  stage.addEventListener("pointerdown", (e) => {
-    stage.setPointerCapture(e.pointerId);
-    pts.set(e.pointerId, [e.clientX, e.clientY]);
-    stage.classList.add("dragging");
-    if (pts.size === 2) {
-      const [a, b] = [...pts.values()];
-      pinch = { d: Math.hypot(a[0] - b[0], a[1] - b[1]), z };
-    }
-  });
-  stage.addEventListener("pointermove", (e) => {
-    if (!pts.has(e.pointerId) || !geo) return;
-    const prev = pts.get(e.pointerId);
-    pts.set(e.pointerId, [e.clientX, e.clientY]);
-    if (pts.size >= 2 && pinch) {
-      const [a, b] = [...pts.values()];
-      z = clamp((pinch.z * Math.hypot(a[0] - b[0], a[1] - b[1])) / pinch.d, 1, Z_MAX);
-    } else {
-      const s0 = Math.max(geo.w / img.naturalWidth, geo.h / img.naturalHeight);
-      const rangeX = img.naturalWidth * s0 * z - geo.w, rangeY = img.naturalHeight * s0 * z - geo.h; // 틀 밖으로 남는 만큼만 움직임
-      if (rangeX > 0.5) x = clamp(x - ((e.clientX - prev[0]) / rangeX) * 100, 0, 100);
-      if (rangeY > 0.5) y = clamp(y - ((e.clientY - prev[1]) / rangeY) * 100, 0, 100);
-    }
-    draw();
-  });
-  const end = (e) => {
-    if (!pts.delete(e.pointerId)) return;
-    if (pts.size < 2) pinch = null;
-    if (pts.size === 0) {
-      stage.classList.remove("dragging");
-      commit();
-    }
-  };
-  stage.addEventListener("pointerup", end);
-  stage.addEventListener("pointercancel", end);
-  let wheelTimer = null;
-  stage.addEventListener("wheel", (e) => {
-    e.preventDefault();
-    z = clamp(z - e.deltaY * 0.002, 1, Z_MAX);
-    draw();
-    clearTimeout(wheelTimer);
-    wheelTimer = setTimeout(commit, 300);
-  }, { passive: false });
-
-  const zoomRow = el("div", "adjust-zoom");
-  const reset = el("button", "sheet-btn ghost adjust-reset", "원래대로");
-  reset.type = "button";
-  reset.addEventListener("click", () => {
-    x = 50; y = 50; z = 1;
-    draw();
-    commit();
-  });
-  zoomRow.append(reset);
-
-  const wrap = el("div", "adjust-inner");
-  wrap.append(stage, zoomRow);
-  return wrap;
-}
-// 위젯 안 사진 칸 크기 (편집 창 미리보기를 같은 모양으로)
-function photoFrame(selector) {
-  const n = document.querySelector(selector);
-  return n && n.clientWidth && n.clientHeight ? [n.clientWidth, n.clientHeight] : [4, 3];
 }
 
 // 글 입력 칸
@@ -1216,13 +1053,7 @@ function buildCatSheet(body, c) {
 
   if (!c.noPhoto) {
     body.append(
-      photoRow({
-        current: data.photo, color: "#f2f2f5", symbol: "+", maxSize: BIG_PHOTO.includes(c.id) ? 1000 : 600, onFile,
-        save: (src) => setCat(c.id, { photo: src }),
-        pos: data.pos,
-        savePos: (pos) => setCat(c.id, { pos }),
-        frame: () => photoFrame(`#card [data-cat="${c.id}"] .photo-bg, #card [data-cat="${c.id}"] .empty-bg`),
-      })
+      photoRow({ current: data.photo, color: "#f2f2f5", symbol: "+", maxSize: 600, save: (src) => setCat(c.id, { photo: src }), onFile })
     );
   }
   if (MODE === "sports" && c.id === "album") {
@@ -1252,13 +1083,7 @@ function buildCatSheet(body, c) {
 function buildMeSheet(body) {
   $("sheetTitle").textContent = "내 프로필";
   body.append(
-    photoRow({
-      current: state.me.photo, color: "#d6d6d6", symbol: "", fallback: DEFAULT_ME, round: true, maxSize: 300,
-      save: (src) => setMe({ photo: src }),
-      pos: state.me.photoPos,
-      savePos: (photoPos) => setMe({ photoPos }),
-      frame: () => [1, 1],
-    }),
+    photoRow({ current: state.me.photo, color: "#d6d6d6", symbol: "", fallback: DEFAULT_ME, round: true, maxSize: 300, save: (src) => setMe({ photo: src }) }),
     field("닉네임", state.me.nick, { placeholder: "닉네임", max: 12, onInput: (v) => setMe({ nick: v }) }),
     field(TEXT.statField, state.me.favCount, {
       placeholder: "1",
@@ -1359,111 +1184,16 @@ let imageTimer = null;
 const isIOS = /iPhone|iPad|iPod/i.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
 const isAndroid = /Android/i.test(navigator.userAgent);
 
-// 저장 이미지에서 위젯 사진이 흐리게 나오는 문제:
-// html2canvas는 배경 사진을 '화면 크기'로 줄였다가 2배로 늘려 그려서 흐려짐 (작은 칸일수록 심함)
-// → 저장하기 전에 칸 크기 × 2에 딱 맞게 곱게 줄인 사진을 만들어 <img>로 바꿔 끼움
-const SAVE_SCALE = 2; // 저장 이미지 배율 (html2canvas scale과 같게)
-const USE_SHARP = true;
-function loadImg(src) {
-  return new Promise((resolve, reject) => {
-    const img = new Image();
-    img.onload = () => resolve(img);
-    img.onerror = reject;
-    img.src = src;
-  });
-}
-function coverResize(img, W, H, x = 50, y = 50, z = 1) {
-  // 화면과 똑같이: 칸을 꽉 채우고(cover) → x·y% 위치로 맞추고 → 그 지점 기준으로 z배 확대
-  const s0 = Math.max(W / img.width, H / img.height);
-  const s = s0 * z;
-  const L = (x / 100) * (W - img.width * s0 * z); // 그려지는 사진의 왼쪽 위 위치
-  const T = (y / 100) * (H - img.height * s0 * z);
-  // 아이폰 사파리는 자를 범위가 사진 밖으로 아주 조금만 나가도 아무것도 안 그림 → 사진 안쪽으로 딱 맞춤
-  const sw = Math.min(W / s, img.width), sh = Math.min(H / s, img.height);
-  const sx = Math.min(Math.max(0, -L / s), img.width - sw);
-  const sy = Math.min(Math.max(0, -T / s), img.height - sh);
-  let cur = document.createElement("canvas");
-  cur.width = Math.max(1, Math.round(sw));
-  cur.height = Math.max(1, Math.round(sh));
-  cur.getContext("2d").drawImage(img, sx, sy, sw, sh, 0, 0, cur.width, cur.height);
-  // 반씩 여러 번 줄이기 (한 번에 확 줄이면 뭉개짐)
-  while (cur.width / 2 >= W && cur.height / 2 >= H) {
-    const next = document.createElement("canvas");
-    next.width = Math.round(cur.width / 2);
-    next.height = Math.round(cur.height / 2);
-    const c = next.getContext("2d");
-    c.imageSmoothingQuality = "high";
-    c.drawImage(cur, 0, 0, next.width, next.height);
-    cur.width = cur.height = 0; // 다 쓴 캔버스 메모리 바로 반납 (아이폰 메모리 한도)
-    cur = next;
-  }
-  const out = document.createElement("canvas");
-  out.width = W;
-  out.height = H;
-  const o = out.getContext("2d");
-  o.imageSmoothingQuality = "high";
-  o.drawImage(cur, 0, 0, W, H);
-  cur.width = cur.height = 0;
-  // 안전장치: 가운데가 투명하면(그리기 실패) 안 씀 → 밑에 원래 사진이 그대로 찍힘
-  if (o.getImageData(W >> 1, H >> 1, 1, 1).data[3] === 0) {
-    out.width = out.height = 0;
-    return null;
-  }
-  return out; // 이미 그려진 canvas 그대로 (이미지 로딩 단계가 없어서 아이폰에서도 안정적)
-}
-async function sharpPhotos() {
-  const nodes = [...$("card").querySelectorAll(".photo-bg")];
-  return Promise.all(
-    nodes.map(async (n) => {
-      const m = /url\("?(.+?)"?\)$/.exec(n.style.backgroundImage);
-      const W = Math.round(n.clientWidth * SAVE_SCALE), H = Math.round(n.clientHeight * SAVE_SCALE);
-      if (!m || !W || !H) return null;
-      try {
-        const num = (v, d) => (v === undefined || v === "" || isNaN(+v) ? d : +v); // 0도 제대로 (0 || 50 실수 방지)
-        return coverResize(await loadImg(m[1]), W, H, num(n.dataset.x, 50), num(n.dataset.y, 50), num(n.dataset.z, 1));
-      } catch {
-        return null; // 실패하면 원래 사진 그대로 사용
-      }
-    })
-  );
-}
-
-// 선명한 사진(canvas)을 '진짜 화면'의 사진 칸 위에 잠깐 겹쳐 놓고 찍은 뒤 바로 치움
-// - onclone에서 새 <img>를 만들면 아이폰 사파리가 크기를 0으로 읽어서 사진이 빠짐 → 이미 그려진 canvas를 원본 DOM에 넣음
-// - 겹친 사진이 혹시 안 그려져도 밑에 원래 사진이 그대로 있어서 사진이 사라지지 않음
-async function addSharpLayers() {
-  const nodes = [...$("card").querySelectorAll(".photo-bg")];
-  const sharp = await sharpPhotos(); // 칸마다 크기 × 2로 미리 잘라 그린 canvas
-  const added = [];
-  nodes.forEach((n, i) => {
-    const c = sharp[i];
-    if (!c) return;
-    c.className = "sharp-layer";
-    n.after(c);
-    added.push(c);
-  });
-  return () =>
-    added.forEach((c) => {
-      c.remove();
-      c.width = c.height = 0; // 메모리 반납
-    });
-}
-
 function makeImage() {
   return (async () => {
     await document.fonts.ready;
-    const cleanup = USE_SHARP ? await addSharpLayers().catch(() => () => {}) : () => {};
-    try {
-      const canvas = await html2canvas($("card"), {
-        scale: SAVE_SCALE,
-        backgroundColor: null,
-        logging: false,
-        onclone: (doc) => (doc.getElementById("scaler").style.transform = "none"), // 줄이기 전 원래 크기로 찍기
-      });
-      return await new Promise((resolve) => canvas.toBlob(resolve, "image/png"));
-    } finally {
-      cleanup();
-    }
+    const canvas = await html2canvas($("card"), {
+      scale: 2,
+      backgroundColor: null,
+      logging: false,
+      onclone: (doc) => (doc.getElementById("scaler").style.transform = "none"), // 줄이기 전 원래 크기로 찍기
+    });
+    return new Promise((resolve) => canvas.toBlob(resolve, "image/png"));
   })();
 }
 
