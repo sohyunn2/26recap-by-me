@@ -25,13 +25,13 @@ export async function onRequestPost({ request, env }) {
   const clip = (v, n) => String(v ?? "").trim().slice(0, n);
   const message = clip(d.message, 1000);
   if (message.length < 2) return json({ ok: false, error: "empty" }, 400);
+  if (clip(d.device, 100).length < 2) return json({ ok: false, error: "no_device" }, 400);
 
   const or = (v) => v || "-"; // 디스코드는 빈 칸을 못 받음
   const mode = d.mode === "sports" ? "스포츠" : "덕질";
   const fields = [
     { name: "버전", value: mode, inline: true },
     { name: "직접 쓴 기기·브라우저", value: or(clip(d.device, 100)), inline: true },
-    { name: "연락처", value: or(clip(d.contact, 60)), inline: true },
     { name: "화면 크기", value: or(clip(d.screen, 40)), inline: true },
     { name: "나라", value: or(request.headers.get("cf-ipcountry")), inline: true },
     { name: "자동 기기 정보 (User-Agent)", value: "```" + or(clip(d.ua, 900)) + "```" },

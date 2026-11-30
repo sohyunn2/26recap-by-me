@@ -1107,16 +1107,15 @@ function buildReportSheet(body) {
   const msg = el("textarea");
   msg.rows = 5;
   msg.maxLength = 1000;
-  msg.placeholder = "어떤 문제가 있었는지 알려주세요\n예: 저장 버튼을 누르면 아무 반응이 없어요";
+  msg.placeholder = "어떤 오류인지 자세히 적어주시면 도움이 됩니다!";
   msgWrap.append(el("span", "", "어떤 문제인가요? (필수)"), msg);
 
-  let device = "", contact = "";
-  const deviceField = field("기기 / 브라우저", "", {
-    placeholder: "예: 갤럭시 S24 / 트위터 앱에서 열었어요",
+  let device = "";
+  const deviceField = field("기기 / 브라우저 (필수)", "", {
+    placeholder: "ex) 갤럭시 S24 / 트위터 앱에서 열었어요",
     max: 100,
     onInput: (v) => (device = v),
   });
-  const contactField = field("답변 받을 트위터 아이디 (선택)", "", { placeholder: "@아이디", max: 60, onInput: (v) => (contact = v) });
 
   // 봇 막기용 숨은 칸 (사람은 안 보여서 안 채움)
   const trap = el("input", "report-trap");
@@ -1133,6 +1132,11 @@ function buildReportSheet(body) {
       msg.focus();
       return;
     }
+    if (device.trim().length < 2) {
+      toast("기기 & 브라우저 명을 작성해주세요");
+      deviceField.querySelector("input").focus();
+      return;
+    }
     send.disabled = true;
     send.textContent = "보내는 중…";
     try {
@@ -1140,14 +1144,14 @@ function buildReportSheet(body) {
         method: "POST",
         headers: { "content-type": "application/json" },
         body: JSON.stringify({
-          message, device, contact, website: trap.value, mode: MODE,
+          message, device, website: trap.value, mode: MODE,
           ua: navigator.userAgent,
           screen: `${screen.width}×${screen.height} (창 ${innerWidth}×${innerHeight})`,
         }),
       });
       if (!res.ok) throw new Error(res.status);
       closeSheet();
-      toast("개발자에게 전달했어요 📩", 2500);
+      toast("개발자에게 전달했어요 📩\n@Sunxhanii2 템플릿 트윗 타래로 업데이트 확인해주세요!", 4000);
     } catch (e) {
       console.error(e);
       send.disabled = false;
@@ -1157,8 +1161,7 @@ function buildReportSheet(body) {
   });
 
   body.append(
-    el("p", "sheet-note", "기기 정보(폰 종류, 브라우저, 화면 크기)는 자동으로 같이 보내져요"),
-    msgWrap, deviceField, contactField, trap, send
+    msgWrap, deviceField, trap, send
   );
   setTimeout(() => msg.focus(), 50);
 }
