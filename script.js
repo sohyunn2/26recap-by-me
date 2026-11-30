@@ -1377,7 +1377,10 @@ function coverResize(img, W, H, x = 50, y = 50, z = 1) {
   const s = s0 * z;
   const L = (x / 100) * (W - img.width * s0 * z); // 그려지는 사진의 왼쪽 위 위치
   const T = (y / 100) * (H - img.height * s0 * z);
-  const sx = -L / s, sy = -T / s, sw = W / s, sh = H / s;
+  // 아이폰 사파리는 자를 범위가 사진 밖으로 아주 조금만 나가도 아무것도 안 그림 → 사진 안쪽으로 딱 맞춤
+  const sw = Math.min(W / s, img.width), sh = Math.min(H / s, img.height);
+  const sx = Math.min(Math.max(0, -L / s), img.width - sw);
+  const sy = Math.min(Math.max(0, -T / s), img.height - sh);
   let cur = document.createElement("canvas");
   cur.width = Math.max(1, Math.round(sw));
   cur.height = Math.max(1, Math.round(sh));
@@ -1390,6 +1393,7 @@ function coverResize(img, W, H, x = 50, y = 50, z = 1) {
     const c = next.getContext("2d");
     c.imageSmoothingQuality = "high";
     c.drawImage(cur, 0, 0, next.width, next.height);
+    cur.width = cur.height = 0; // 다 쓴 캔버스 메모리 바로 반납 (아이폰 메모리 한도)
     cur = next;
   }
   const out = document.createElement("canvas");
@@ -1398,7 +1402,12 @@ function coverResize(img, W, H, x = 50, y = 50, z = 1) {
   const o = out.getContext("2d");
   o.imageSmoothingQuality = "high";
   o.drawImage(cur, 0, 0, W, H);
-  return out.toDataURL("image/png");
+  cur.width = cur.height = 0;
+  // 안전장치: 가운데가 투명하면(그리기 실패) 원래 방식으로 → 사진이 사라지는 일 없게
+  if (o.getImageData(W >> 1, H >> 1, 1, 1).data[3] === 0) return null;
+  const url = out.toDataURL("image/jpeg", 0.92);
+  out.width = out.height = 0;
+  return url.length > 1000 ? url : null;
 }
 async function sharpPhotos() {
   const nodes = [...$("card").querySelectorAll(".photo-bg")];
