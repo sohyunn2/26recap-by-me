@@ -44,6 +44,7 @@ const TEXT = {
     albumTitle: "앨범 제목", albumArtist: "아티스트 이름", albumArtistLabel: "아티스트", favTrackLabel: "최애 수록곡",
     offEvent: "공연 이름", offDateLabel: "공연 날짜",
     statLabel: "최애", statField: "최애 수",
+    otherLabel: "스포츠 결산 하러 가기", otherHref: "/sports?v=2",
   },
   sports: {
     title: "🏆 2026 스포츠 연말결산 🏆", file: "스포츠연말결산",
@@ -51,6 +52,7 @@ const TEXT = {
     albumTitle: "팀 이름", albumArtist: "팀 이름", albumArtistLabel: "팀", favTrackLabel: "최애 응원가",
     offEvent: "경기", offDateLabel: "경기 날짜",
     statLabel: "직관", statField: "직관 횟수",
+    otherLabel: "덕질 결산 하러 가기", otherHref: "/",
   },
 }[MODE];
 
@@ -1185,6 +1187,14 @@ $("resetBtn").addEventListener("click", () => {
 // ----- 시작 -----
 document.title = TEXT.title;
 document.querySelector("h1").textContent = TEXT.title;
+// 오른쪽 위 "다른 결산 하러 가기" 링크 (↗ 아이콘은 이모지 대신 선으로 그림)
+// 스포츠 주소에 ?v=2를 붙이는 이유: 예전에 /sports → / 로 잘못 넘어가던 기록이 브라우저에 남아 있는 사람도 제대로 가게
+if ($("modeLink")) {
+  $("modeLink").href = TEXT.otherHref;
+  $("modeLink").innerHTML =
+    `<span>${TEXT.otherLabel}</span>` +
+    `<svg viewBox="0 0 12 12" width="9" height="9" aria-hidden="true"><path d="M3.5 8.5l5-5M4.5 3.5h4v4" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+}
 buildInputs();
 renderCard();
 renderMyTeamPanel();

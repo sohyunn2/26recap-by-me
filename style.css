@@ -19,7 +19,23 @@ body {
 
 .wrap { max-width: 900px; margin: 0 auto; padding: 32px 16px 80px; }
 
-header { text-align: center; margin-bottom: 20px; }
+header { text-align: center; margin-bottom: 20px; position: relative; }
+/* 오른쪽 위 "다른 결산 하러 가기" 링크 */
+.mode-link {
+  position: absolute; top: -6px; right: 0;
+  display: inline-flex; align-items: center; gap: 3px;
+  padding: 4px 9px; border: 1px solid var(--line); border-radius: 999px; background: rgba(255, 255, 255, 0.7);
+  font-size: 11px; font-weight: 400; color: var(--sub); text-decoration: none; letter-spacing: -0.01em;
+  transition: color 0.15s, border-color 0.15s;
+}
+.mode-link:hover { color: var(--ink); border-color: #d8d8d8; }
+.mode-link svg { flex: none; }
+/* 폰처럼 좁은 화면: 위 글자랑 안 겹치게 맨 위 오른쪽에 한 줄 따로 */
+@media (max-width: 600px) {
+  .mode-link { position: static; float: right; margin: -16px 0 10px; }
+  header::after { content: ""; display: block; clear: both; }
+  .mode-link + .eyebrow { clear: both; }
+}
 .eyebrow { font-size: 11px; letter-spacing: 0.2em; color: var(--sub); font-weight: 400; }
 h1 { font-size: 26px; font-weight: 500; letter-spacing: -0.03em; margin: 6px 0; }
 .desc { font-size: 13px; color: var(--sub); }
