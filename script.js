@@ -537,6 +537,7 @@ const DOCK_ICONS = [
   "music", "pages", "appstore", "youtube", "chrome", "kakaotalk",
 ];
 let dockIcons = []; // 실제로 불러와진 아이콘 주소
+let dockLoading = true; // 아이콘 불러오는 중 (이때 부문 사진이 잠깐 보였다 바뀌는 깜빡임 방지)
 
 // 아이콘 주변 투명한 여백을 잘라내서 전부 같은 크기로 맞춤 (파일은 그대로)
 function trimIcon(src) {
@@ -586,6 +587,7 @@ function trimIcon(src) {
 function loadDockIcons() {
   return Promise.all(DOCK_ICONS.map((name) => trimIcon(`icons/${name}.png`))).then((list) => {
     dockIcons = list.filter(Boolean);
+    dockLoading = false;
     renderDock();
     applyGlass();
     scheduleImage();
@@ -596,6 +598,11 @@ function renderDock() {
   const dock = $("dock");
   dock.classList.add("glass");
   dock.innerHTML = "";
+  // 아이콘 불러오는 동안엔 같은 크기 빈칸만 (독 크기는 그대로, 내용은 안 보임)
+  if (dockLoading) {
+    DOCK_ICONS.forEach(() => dock.append(el("div", "dock-app dock-blank")));
+    return;
+  }
   if (dockIcons.length) {
     dockIcons.forEach((src) => {
       const img = el("img", "dock-app");
