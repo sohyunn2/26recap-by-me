@@ -115,7 +115,7 @@ h1 { font-size: 26px; font-weight: 500; letter-spacing: -0.03em; margin: 6px 0; 
 /* 프로필 (옛날 인스타 느낌) */
 .w-profile { padding: 18px; display: flex; flex-direction: column; }
 .prof-top { display: flex; gap: 14px; align-items: center; }
-.prof-avatar { width: 78px; height: 78px; border-radius: 50%; background-size: cover; background-position: center; border: 3px solid rgba(255, 255, 255, 0.85); flex: none; }
+.prof-avatar { width: 78px; height: 78px; border-radius: 50%; border: 3px solid rgba(255, 255, 255, 0.85); flex: none; position: relative; overflow: hidden; }
 .prof-nick { font-size: 20px; font-weight: 500; }
 .prof-handle { font-size: 13px; opacity: 0.6; margin-top: 2px; }
 .prof-stats { display: grid; grid-template-columns: repeat(3, 1fr); margin-top: 16px; text-align: center; border-top: 1px solid var(--g-line); padding-top: 12px; }
@@ -352,3 +352,24 @@ textarea {
 .save-msg { margin: 12px 0 10px; font-size: 13px; line-height: 1.5; color: var(--sub); }
 .save-msg b { color: var(--ink); font-weight: 500; }
 .save-close { width: 100%; padding: 10px; border: 0; border-radius: 10px; background: var(--accent); font: inherit; font-size: 14px; color: var(--ink); cursor: pointer; }
+
+/* 사진 위치·확대 맞추기 (편집 창) */
+.sheet-photo-wrap { display: grid; gap: 12px; }
+.adjust-inner { display: grid; gap: 8px; }
+.adjust-inner .sheet-note { margin: 0; }
+.crop-stage {
+  position: relative; overflow: hidden; width: 100%; height: 300px; border-radius: 14px;
+  background: #2a2a2e; cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none;
+}
+.crop-stage.dragging { cursor: grabbing; }
+.crop-img { position: absolute; max-width: none; pointer-events: none; -webkit-user-drag: none; }
+/* 칸 틀: 바깥은 어둡게, 안은 밝게 */
+.crop-frame {
+  position: absolute; pointer-events: none; border-radius: 10px;
+  box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.95), 0 0 0 9999px rgba(20, 20, 24, 0.55);
+}
+.crop-frame.round { border-radius: 50%; }
+.adjust-zoom { display: flex; justify-content: flex-end; }
+.adjust-zoom span { font-size: 12px; color: var(--sub); flex: none; }
+.adjust-zoom input[type="range"] { flex: 1; accent-color: var(--accent-deep); border: 0; padding: 0; background: none; outline: none; }
+.adjust-reset { width: auto; flex: none; padding: 6px 12px; font-size: 12px; }
