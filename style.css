@@ -282,13 +282,15 @@ textarea {
 .sheet-head h3 { font-size: 18px; font-weight: 400; }
 .sheet-done { width: auto; padding: 8px 18px; font-size: 14px; font-weight: 300; }
 .sheet-body { display: grid; gap: 14px; }
-.sheet-photo { display: flex; gap: 14px; align-items: center; }
+.sheet-photo { display: flex; gap: 12px; align-items: center; }
 .sheet-thumb {
-  width: 88px; height: 88px; border-radius: 16px; flex: none; background-size: cover; background-position: center;
+  width: 72px; height: 72px; border-radius: 14px; flex: none; background-size: cover; background-position: center;
   display: flex; align-items: center; justify-content: center; font-size: 32px; color: rgba(0, 0, 0, 0.18);
 }
 .sheet-thumb.round { border-radius: 50%; }
-.sheet-photo-btns { display: grid; gap: 8px; }
+.sheet-photo-btns { display: flex; flex-wrap: wrap; gap: 6px; }
+/* 사진 옆 버튼 3개: 작고 얇게, 한 줄로 */
+.sheet-photo-btns .sheet-btn { padding: 7px 10px; border-radius: 10px; font-size: 12.5px; white-space: nowrap; }
 .sheet-btn {
   display: inline-block; width: auto; padding: 10px 16px; border: none; border-radius: 12px; cursor: pointer; text-align: center;
   background: var(--accent); color: var(--ink); font-family: inherit; font-size: 14px; font-weight: 300;
@@ -354,11 +356,10 @@ textarea {
 .save-close { width: 100%; padding: 10px; border: 0; border-radius: 10px; background: var(--accent); font: inherit; font-size: 14px; color: var(--ink); cursor: pointer; }
 
 /* 사진 위치·확대 맞추기 (편집 창) */
-.sheet-photo-wrap { display: grid; gap: 12px; }
 .adjust-inner { display: grid; gap: 8px; }
 .adjust-inner .sheet-note { margin: 0; }
 .crop-stage {
-  position: relative; overflow: hidden; width: 100%; height: 300px; border-radius: 14px;
+  position: relative; overflow: hidden; width: 100%; height: 100%; border-radius: 14px;
   background: #2a2a2e; cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none;
 }
 .crop-stage.dragging { cursor: grabbing; }
@@ -373,3 +374,20 @@ textarea {
 .adjust-zoom span { font-size: 12px; color: var(--sub); flex: none; }
 .adjust-zoom input[type="range"] { flex: 1; accent-color: var(--accent-deep); border: 0; padding: 0; background: none; outline: none; }
 .adjust-reset { width: auto; flex: none; padding: 6px 12px; font-size: 12px; }
+
+/* 사진 맞추기 전체 화면 */
+.cropper {
+  position: fixed; inset: 0; z-index: 100; background: #141416; color: #fff;
+  display: flex; flex-direction: column; padding: max(12px, env(safe-area-inset-top)) 12px max(16px, env(safe-area-inset-bottom));
+}
+.cropper-bar { display: flex; align-items: center; justify-content: space-between; padding: 4px 4px 12px; }
+.cropper-title { font-size: 15px; font-weight: 400; }
+.cropper-btn {
+  width: auto; padding: 8px 14px; border-radius: 999px; background: rgba(255, 255, 255, 0.12);
+  color: #fff; font-size: 14px; font-weight: 300;
+}
+.cropper-btn.strong { background: var(--accent); color: var(--ink); font-weight: 400; }
+.cropper-body { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 12px; }
+.cropper-body .crop-stage { flex: 1; min-height: 0; border-radius: 16px; background: #000; }
+.cropper-body .adjust-reset { background: rgba(255, 255, 255, 0.12); border: 0; color: #fff; }
+.sheet-thumb { cursor: pointer; }

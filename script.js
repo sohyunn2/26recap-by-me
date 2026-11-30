@@ -689,7 +689,6 @@ function closeSheet() {
 
 // 사진 칸: 미리보기 + 고르기 / 지우기
 function photoRow({ current, color, symbol, fallback, round, maxSize, save, onFile, pos, savePos, frame }) {
-  const wrap = el("div", "sheet-photo-wrap");
   const row = el("div", "sheet-photo");
   const thumb = el("div", "sheet-thumb" + (round ? " round" : ""));
   const paint = (src) => {
@@ -699,6 +698,8 @@ function photoRow({ current, color, symbol, fallback, round, maxSize, save, onFi
     thumb.textContent = img ? "" : symbol;
   };
   paint(current);
+  const canCrop = !!(savePos && frame);
+  let cur = current, curPos = pos; // 지금 들어가 있는 사진과 위치
 
   const btns = el("div", "sheet-photo-btns");
   const pick = el("label", "sheet-btn", current ? "사진 바꾸기" : "사진 고르기");
@@ -707,50 +708,76 @@ function photoRow({ current, color, symbol, fallback, round, maxSize, save, onFi
   file.accept = "image/*";
   file.hidden = true;
   pick.append(file);
+  const adjust = el("button", "sheet-btn ghost", "위치 조정");
+  adjust.type = "button";
+  adjust.hidden = !current || !canCrop;
   const clear = el("button", "sheet-btn ghost", "사진 지우기");
   clear.type = "button";
   clear.hidden = !current;
 
+  const apply = (src, p) => {
+    cur = src;
+    curPos = p;
+    save(src);
+    if (savePos) savePos(p);
+    paint(src);
+    pick.firstChild.textContent = src ? "사진 바꾸기" : "사진 고르기";
+    adjust.hidden = !src || !canCrop;
+    clear.hidden = !src;
+  };
+
+  // 사진 고르면 → 바로 '사진 맞추기' 화면 (트위터·인스타처럼). 취소하면 안 바뀜
   file.addEventListener("change", async (e) => {
     const f = e.target.files[0];
+    file.value = "";
     if (!f) return;
     if (onFile) onFile(f); // 줄이기 전 원본으로 (사진 날짜 읽기용)
     const src = await shrinkImage(f, maxSize);
-    save(src);
-    if (savePos) savePos(null); // 새 사진은 가운데부터
-    paint(src);
-    showAdjust(src, null);
-    pick.firstChild.textContent = "사진 바꾸기";
-    clear.hidden = false;
-    file.value = "";
+    if (!canCrop) return apply(src, null);
+    const p = await openCropper(src, null, frame(), round);
+    if (p !== undefined) apply(src, p);
   });
-  clear.addEventListener("click", () => {
-    save(null);
-    if (savePos) savePos(null);
-    paint(null);
-    showAdjust(null);
-    pick.firstChild.textContent = "사진 고르기";
-    clear.hidden = true;
-  });
-  btns.append(pick, clear);
-  row.append(thumb, btns);
-
-  // 사진 위치·확대 맞추기 (위젯과 같은 모양 칸에서 끌어서 맞춤)
-  const adjust = el("div", "adjust");
-  const showAdjust = (src, p) => {
-    adjust.innerHTML = "";
-    adjust.hidden = !src || !savePos || !frame;
-    if (adjust.hidden) return;
-    adjust.append(photoAdjuster(src, p, frame(), round, savePos));
+  // 이미 넣은 사진 다시 맞추기 (버튼이나 작은 사진 눌러도 됨)
+  const reopen = async () => {
+    if (!cur || !canCrop) return;
+    const p = await openCropper(cur, curPos, frame(), round);
+    if (p !== undefined) apply(cur, p);
   };
-  showAdjust(current, pos);
-  wrap.append(row, adjust);
-  return wrap;
+  adjust.addEventListener("click", reopen);
+  thumb.addEventListener("click", reopen);
+  clear.addEventListener("click", () => apply(null, null));
+
+  btns.append(pick, adjust, clear);
+  row.append(thumb, btns);
+  return row;
+}
+
+// 사진 맞추기 화면 (전체 화면). 완료 → 위치 값, 취소 → undefined
+function openCropper(src, startPos, frameSize, round) {
+  return new Promise((resolve) => {
+    let picked = startPos || null;
+    const layer = el("div", "cropper");
+    const bar = el("div", "cropper-bar");
+    const cancel = el("button", "cropper-btn", "취소");
+    const done = el("button", "cropper-btn strong", "완료");
+    cancel.type = done.type = "button";
+    bar.append(cancel, el("p", "cropper-title", "사진 맞추기"), done);
+    const body = photoAdjuster(src, startPos, frameSize, round, (p) => (picked = p));
+    body.classList.add("cropper-body");
+    layer.append(bar, body);
+    document.body.append(layer);
+    const close = (v) => {
+      layer.remove();
+      resolve(v);
+    };
+    cancel.addEventListener("click", () => close(undefined));
+    done.addEventListener("click", () => close(picked));
+  });
 }
 
 // 사진 전체를 크게 띄우고, 가운데 '칸' 틀 안에 들어오도록 사진을 움직이고 키우는 방식
 // (틀 밖은 어둡게 보임 · 한 손가락 끌기 = 이동, 두 손가락 벌리기 / 마우스 휠 = 확대)
-function photoAdjuster(src, startPos, [fw, fh], round, savePos) {
+function photoAdjuster(src, startPos, [fw, fh], round, onPos) {
   let { x = 50, y = 50, z = 1 } = startPos || {};
   const Z_MAX = 2;
   const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
@@ -785,7 +812,7 @@ function photoAdjuster(src, startPos, [fw, fh], round, savePos) {
       top: geo.fy + (y / 100) * (geo.h - dh) + "px",
     });
   };
-  const commit = () => savePos(x === 50 && y === 50 && z === 1 ? null : { x: +x.toFixed(1), y: +y.toFixed(1), z: +z.toFixed(2) });
+  const commit = () => onPos(x === 50 && y === 50 && z === 1 ? null : { x: +x.toFixed(1), y: +y.toFixed(1), z: +z.toFixed(2) });
 
   img.addEventListener("load", layout);
   new ResizeObserver(layout).observe(stage);
@@ -847,7 +874,7 @@ function photoAdjuster(src, startPos, [fw, fh], round, savePos) {
   zoomRow.append(reset);
 
   const wrap = el("div", "adjust-inner");
-  wrap.append(el("p", "sheet-note", "사진을 움직여서 밝은 칸 안에 맞춰주세요 · 두 손가락으로 벌리면 확대돼요 (컴퓨터는 마우스 휠)"), stage, zoomRow);
+  wrap.append(stage, zoomRow);
   return wrap;
 }
 // 위젯 안 사진 칸 크기 (편집 창 미리보기를 같은 모양으로)
