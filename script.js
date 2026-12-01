@@ -117,6 +117,8 @@ function el(tag, className, text) {
   return node;
 }
 
+// 큰 칸은 사진을 조금 더 크게(800px) 저장 → 저장 이미지(2배 크기)에서 덜 흐림. 작은 칸은 600px (아이폰 저장 공간 한도 고려)
+const BIG_PHOTO = ["fav", "photo", "fancam", "next", "album"];
 // 사진 줄이기 (긴 쪽 maxSize, 비율 유지) → 위젯에선 cover로 꽉 채워 보여줌
 function shrinkImage(file, maxSize) {
   return new Promise((resolve) => {
@@ -141,12 +143,41 @@ function shrinkImage(file, maxSize) {
 
 // 사진 칸: 사진 있으면 꽉 채우고, 없으면 반투명 + "+" (독은 부문 기호)
 function photoFill(cat, data, symbol = "+") {
-  if (data.photo) {
-    const bg = el("div", "photo-bg");
-    bg.style.backgroundImage = `url("${data.photo}")`;
-    return bg;
-  }
+  if (data.photo) return photoBg(data.photo, data.pos);
   return el("div", "empty-bg", symbol);
+}
+// 사진 칸 = 틀(div) 안에 <img>
+// - 배경 이미지로 넣으면 저장 도구(html2canvas)가 화면 크기로 줄였다 늘려서 흐려짐 → <img>는 원본 해상도 그대로 그려짐
+// - 위치(x, y: 0~100%)·확대(z: 1~2배)는 편집 창 '사진 맞추기'에서 정한 값 → <img> 크기·위치를 직접 계산
+function photoBg(src, pos) {
+  const box = el("div", "photo-bg");
+  const img = new Image();
+  img.className = "photo-img";
+  img.alt = "";
+  img.draggable = false;
+  img._pos = pos || null;
+  img.onload = () => layoutPhoto(img);
+  img.src = src;
+  box.append(img);
+  return box;
+}
+// 틀을 꽉 채우고(cover) → x·y% 위치 → z배 (사진 맞추기 화면과 같은 계산)
+function layoutPhoto(img) {
+  const box = img.parentNode;
+  if (!box || !img.naturalWidth) return;
+  const bw = box.clientWidth, bh = box.clientHeight;
+  if (!bw || !bh) return;
+  const { x = 50, y = 50, z = 1 } = img._pos || {};
+  const s0 = Math.max(bw / img.naturalWidth, bh / img.naturalHeight);
+  const dw = img.naturalWidth * s0 * z, dh = img.naturalHeight * s0 * z;
+  img.style.width = dw + "px";
+  img.style.height = dh + "px";
+  img.style.left = (x / 100) * (bw - dw) + "px";
+  img.style.top = (y / 100) * (bh - dh) + "px";
+}
+// 화면에 붙은 뒤 크기를 알 수 있어서, 다 그린 다음 한 번 더 맞춤
+function layoutAllPhotos() {
+  document.querySelectorAll("#card .photo-img").forEach(layoutPhoto);
 }
 
 // ----- 코드로 그린 아이콘 (SVG) -----
@@ -357,7 +388,7 @@ function makeProfile() {
   w.dataset.cat = "me";
   const top = el("div", "prof-top");
   const avatar = el("div", "prof-avatar");
-  avatar.style.backgroundImage = `url("${state.me.photo || DEFAULT_ME}")`;
+  avatar.append(photoBg(state.me.photo || DEFAULT_ME, state.me.photo ? state.me.photoPos : null));
   const names = el("div");
   names.append(el("p", "prof-nick", state.me.nick || "닉네임"), el("p", "prof-handle", state.me.handle || "@"));
   top.append(avatar, names);
@@ -527,6 +558,7 @@ function renderCard() {
   refreshGlass();
 
   document.querySelectorAll(".swatches button").forEach((b, i) => b.classList.toggle("on", i === state.wall));
+  layoutAllPhotos(); // 사진 <img> 크기·위치 맞추기
   scheduleImage();
 }
 
@@ -688,8 +720,8 @@ function closeSheet() {
   document.body.style.overflow = "";
 }
 
-// 사진 칸: 미리보기 + 고르기 / 지우기
-function photoRow({ current, color, symbol, fallback, round, maxSize, save, onFile }) {
+// 사진 칸: 미리보기 + 고르기 / 위치 조정 / 지우기
+function photoRow({ current, color, symbol, fallback, round, maxSize, save, onFile, pos, savePos, frame }) {
   const row = el("div", "sheet-photo");
   const thumb = el("div", "sheet-thumb" + (round ? " round" : ""));
   const paint = (src) => {
@@ -699,6 +731,8 @@ function photoRow({ current, color, symbol, fallback, round, maxSize, save, onFi
     thumb.textContent = img ? "" : symbol;
   };
   paint(current);
+  const canCrop = !!(savePos && frame);
+  let cur = current, curPos = pos; // 지금 들어가 있는 사진과 위치
 
   const btns = el("div", "sheet-photo-btns");
   const pick = el("label", "sheet-btn", current ? "사진 바꾸기" : "사진 고르기");
@@ -707,30 +741,179 @@ function photoRow({ current, color, symbol, fallback, round, maxSize, save, onFi
   file.accept = "image/*";
   file.hidden = true;
   pick.append(file);
+  const adjust = el("button", "sheet-btn ghost", "위치 조정");
+  adjust.type = "button";
+  adjust.hidden = !current || !canCrop;
   const clear = el("button", "sheet-btn ghost", "사진 지우기");
   clear.type = "button";
   clear.hidden = !current;
 
+  const apply = (src, p) => {
+    cur = src;
+    curPos = p;
+    save(src);
+    if (savePos) savePos(p);
+    paint(src);
+    pick.firstChild.textContent = src ? "사진 바꾸기" : "사진 고르기";
+    adjust.hidden = !src || !canCrop;
+    clear.hidden = !src;
+  };
+
+  // 사진 고르면 → 바로 '사진 맞추기' 화면 (트위터·인스타처럼). 취소하면 안 바뀜
   file.addEventListener("change", async (e) => {
     const f = e.target.files[0];
+    file.value = "";
     if (!f) return;
     if (onFile) onFile(f); // 줄이기 전 원본으로 (사진 날짜 읽기용)
     const src = await shrinkImage(f, maxSize);
-    save(src);
-    paint(src);
-    pick.firstChild.textContent = "사진 바꾸기";
-    clear.hidden = false;
-    file.value = "";
+    if (!canCrop) return apply(src, null);
+    const p = await openCropper(src, null, frame(), round);
+    if (p !== undefined) apply(src, p);
   });
-  clear.addEventListener("click", () => {
-    save(null);
-    paint(null);
-    pick.firstChild.textContent = "사진 고르기";
-    clear.hidden = true;
-  });
-  btns.append(pick, clear);
+  // 이미 넣은 사진 다시 맞추기 (버튼이나 작은 사진 눌러도 됨)
+  const reopen = async () => {
+    if (!cur || !canCrop) return;
+    const p = await openCropper(cur, curPos, frame(), round);
+    if (p !== undefined) apply(cur, p);
+  };
+  adjust.addEventListener("click", reopen);
+  thumb.addEventListener("click", reopen);
+  clear.addEventListener("click", () => apply(null, null));
+
+  btns.append(pick, adjust, clear);
   row.append(thumb, btns);
   return row;
+}
+
+// 사진 맞추기 화면 (전체 화면). 완료 → 위치 값, 취소 → undefined
+function openCropper(src, startPos, frameSize, round) {
+  return new Promise((resolve) => {
+    let picked = startPos || null;
+    const layer = el("div", "cropper");
+    const bar = el("div", "cropper-bar");
+    const cancel = el("button", "cropper-btn", "취소");
+    const done = el("button", "cropper-btn strong", "완료");
+    cancel.type = done.type = "button";
+    bar.append(cancel, el("p", "cropper-title", "사진 맞추기"), done);
+    const body = photoAdjuster(src, startPos, frameSize, round, (p) => (picked = p));
+    body.classList.add("cropper-body");
+    layer.append(bar, body);
+    document.body.append(layer);
+    const close = (v) => {
+      layer.remove();
+      resolve(v);
+    };
+    cancel.addEventListener("click", () => close(undefined));
+    done.addEventListener("click", () => close(picked));
+  });
+}
+
+// 사진 전체를 크게 띄우고, 가운데 '칸' 틀 안에 들어오도록 사진을 움직이고 키우는 방식
+// (틀 밖은 어둡게 보임 · 한 손가락 끌기 = 이동, 두 손가락 벌리기 / 마우스 휠 = 확대)
+function photoAdjuster(src, startPos, [fw, fh], round, onPos) {
+  let { x = 50, y = 50, z = 1 } = startPos || {};
+  const Z_MAX = 2;
+  const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+
+  const stage = el("div", "crop-stage");
+  const img = el("img", "crop-img");
+  img.alt = "";
+  img.draggable = false;
+  img.src = src;
+  const frame = el("div", "crop-frame" + (round ? " round" : ""));
+  stage.append(img, frame);
+
+  let geo = null; // 틀 위치·크기
+  const layout = () => {
+    const sw = stage.clientWidth, sh = stage.clientHeight;
+    if (!sw || !img.naturalWidth) return;
+    const k = Math.min((sw * 0.74) / fw, (sh * 0.74) / fh);
+    const w = fw * k, h = fh * k;
+    geo = { fx: (sw - w) / 2, fy: (sh - h) / 2, w, h };
+    Object.assign(frame.style, { left: geo.fx + "px", top: geo.fy + "px", width: w + "px", height: h + "px" });
+    draw();
+  };
+  // 위젯과 똑같은 계산: 틀을 꽉 채우고(cover) → x·y% 위치 → z배
+  const draw = () => {
+    if (!geo) return;
+    const s0 = Math.max(geo.w / img.naturalWidth, geo.h / img.naturalHeight);
+    const dw = img.naturalWidth * s0 * z, dh = img.naturalHeight * s0 * z;
+    Object.assign(img.style, {
+      width: dw + "px",
+      height: dh + "px",
+      left: geo.fx + (x / 100) * (geo.w - dw) + "px",
+      top: geo.fy + (y / 100) * (geo.h - dh) + "px",
+    });
+  };
+  const commit = () => onPos(x === 50 && y === 50 && z === 1 ? null : { x: +x.toFixed(1), y: +y.toFixed(1), z: +z.toFixed(2) });
+
+  img.addEventListener("load", layout);
+  new ResizeObserver(layout).observe(stage);
+
+  // 손가락 / 마우스
+  const pts = new Map();
+  let pinch = null;
+  stage.addEventListener("pointerdown", (e) => {
+    stage.setPointerCapture(e.pointerId);
+    pts.set(e.pointerId, [e.clientX, e.clientY]);
+    stage.classList.add("dragging");
+    if (pts.size === 2) {
+      const [a, b] = [...pts.values()];
+      pinch = { d: Math.hypot(a[0] - b[0], a[1] - b[1]), z };
+    }
+  });
+  stage.addEventListener("pointermove", (e) => {
+    if (!pts.has(e.pointerId) || !geo) return;
+    const prev = pts.get(e.pointerId);
+    pts.set(e.pointerId, [e.clientX, e.clientY]);
+    if (pts.size >= 2 && pinch) {
+      const [a, b] = [...pts.values()];
+      z = clamp((pinch.z * Math.hypot(a[0] - b[0], a[1] - b[1])) / pinch.d, 1, Z_MAX);
+    } else {
+      const s0 = Math.max(geo.w / img.naturalWidth, geo.h / img.naturalHeight);
+      const rangeX = img.naturalWidth * s0 * z - geo.w, rangeY = img.naturalHeight * s0 * z - geo.h; // 틀 밖으로 남는 만큼만 움직임
+      if (rangeX > 0.5) x = clamp(x - ((e.clientX - prev[0]) / rangeX) * 100, 0, 100);
+      if (rangeY > 0.5) y = clamp(y - ((e.clientY - prev[1]) / rangeY) * 100, 0, 100);
+    }
+    draw();
+  });
+  const end = (e) => {
+    if (!pts.delete(e.pointerId)) return;
+    if (pts.size < 2) pinch = null;
+    if (pts.size === 0) {
+      stage.classList.remove("dragging");
+      commit();
+    }
+  };
+  stage.addEventListener("pointerup", end);
+  stage.addEventListener("pointercancel", end);
+  let wheelTimer = null;
+  stage.addEventListener("wheel", (e) => {
+    e.preventDefault();
+    z = clamp(z - e.deltaY * 0.002, 1, Z_MAX);
+    draw();
+    clearTimeout(wheelTimer);
+    wheelTimer = setTimeout(commit, 300);
+  }, { passive: false });
+
+  const zoomRow = el("div", "adjust-zoom");
+  const reset = el("button", "sheet-btn ghost adjust-reset", "원래대로");
+  reset.type = "button";
+  reset.addEventListener("click", () => {
+    x = 50; y = 50; z = 1;
+    draw();
+    commit();
+  });
+  zoomRow.append(reset);
+
+  const wrap = el("div", "adjust-inner");
+  wrap.append(stage, zoomRow);
+  return wrap;
+}
+// 위젯 안 사진 칸 크기 (편집 창 미리보기를 같은 모양으로)
+function photoFrame(selector) {
+  const n = document.querySelector(selector);
+  return n && n.clientWidth && n.clientHeight ? [n.clientWidth, n.clientHeight] : [4, 3];
 }
 
 // 글 입력 칸
@@ -1066,7 +1249,13 @@ function buildCatSheet(body, c) {
 
   if (!c.noPhoto) {
     body.append(
-      photoRow({ current: data.photo, color: "#f2f2f5", symbol: "+", maxSize: 600, save: (src) => setCat(c.id, { photo: src }), onFile })
+      photoRow({
+        current: data.photo, color: "#f2f2f5", symbol: "+", maxSize: BIG_PHOTO.includes(c.id) ? 800 : 600, onFile,
+        save: (src) => setCat(c.id, { photo: src }),
+        pos: data.pos,
+        savePos: (pos) => setCat(c.id, { pos }),
+        frame: () => photoFrame(`#card [data-cat="${c.id}"] .photo-bg, #card [data-cat="${c.id}"] .empty-bg`),
+      })
     );
   }
   if (MODE === "sports" && c.id === "album") {
@@ -1096,7 +1285,13 @@ function buildCatSheet(body, c) {
 function buildMeSheet(body) {
   $("sheetTitle").textContent = "내 프로필";
   body.append(
-    photoRow({ current: state.me.photo, color: "#d6d6d6", symbol: "", fallback: DEFAULT_ME, round: true, maxSize: 300, save: (src) => setMe({ photo: src }) }),
+    photoRow({
+      current: state.me.photo, color: "#d6d6d6", symbol: "", fallback: DEFAULT_ME, round: true, maxSize: 300,
+      save: (src) => setMe({ photo: src }),
+      pos: state.me.photoPos,
+      savePos: (photoPos) => setMe({ photoPos }),
+      frame: () => [1, 1],
+    }),
     field("닉네임", state.me.nick, { placeholder: "닉네임", max: 12, onInput: (v) => setMe({ nick: v }) }),
     field(TEXT.statField, state.me.favCount, {
       placeholder: "1",

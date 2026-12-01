@@ -85,7 +85,8 @@ h1 { font-size: 26px; font-weight: 500; letter-spacing: -0.03em; margin: 6px 0; 
 .desktop.on-dark .w { background: rgba(255, 255, 255, 0.12); }
 .desktop .w.dark { background: rgba(28, 28, 32, 0.82); color: #fff; }
 .w-label { font-size: 12px; font-weight: 300; opacity: 0.65; }
-.photo-bg { position: absolute; inset: 0; background-size: cover; background-position: center; }
+.photo-bg { position: absolute; inset: 0; overflow: hidden; }
+.photo-img { position: absolute; left: 0; top: 0; width: 100%; height: 100%; max-width: none; display: block; pointer-events: none; -webkit-user-drag: none; }
 .empty-bg { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 40px; font-weight: 200; color: rgba(255, 255, 255, 0.95); background: rgba(255, 255, 255, 0.22); }
 /* 사진 위젯 빈 상태: 유리 + 가운데 + */
 .w-photo > .empty-bg { background: none; font-size: 54px; }
@@ -115,7 +116,7 @@ h1 { font-size: 26px; font-weight: 500; letter-spacing: -0.03em; margin: 6px 0; 
 /* 프로필 (옛날 인스타 느낌) */
 .w-profile { padding: 18px; display: flex; flex-direction: column; }
 .prof-top { display: flex; gap: 14px; align-items: center; }
-.prof-avatar { width: 78px; height: 78px; border-radius: 50%; background-size: cover; background-position: center; border: 3px solid rgba(255, 255, 255, 0.85); flex: none; }
+.prof-avatar { width: 78px; height: 78px; border-radius: 50%; border: 3px solid rgba(255, 255, 255, 0.85); flex: none; position: relative; overflow: hidden; }
 .prof-nick { font-size: 20px; font-weight: 500; }
 .prof-handle { font-size: 13px; opacity: 0.6; margin-top: 2px; }
 .prof-stats { display: grid; grid-template-columns: repeat(3, 1fr); margin-top: 16px; text-align: center; border-top: 1px solid var(--g-line); padding-top: 12px; }
@@ -283,14 +284,15 @@ textarea {
 .sheet-head h3 { font-size: 18px; font-weight: 400; }
 .sheet-done { width: auto; padding: 8px 18px; font-size: 14px; font-weight: 300; }
 .sheet-body { display: grid; gap: 14px; }
-.sheet-photo { display: flex; gap: 14px; align-items: center; }
+.sheet-photo { display: flex; gap: 12px; align-items: center; }
 .sheet-thumb {
-  width: 88px; height: 88px; border-radius: 16px; flex: none; background-size: cover; background-position: center;
+  width: 72px; height: 72px; border-radius: 14px; flex: none; background-size: cover; background-position: center;
   display: flex; align-items: center; justify-content: center; font-size: 32px; color: rgba(0, 0, 0, 0.18);
 }
 .sheet-thumb.round { border-radius: 50%; }
-.sheet-photo-btns { display: grid; gap: 8px; }
-.sheet-btn {
+.sheet-photo-btns { display: flex; flex-wrap: wrap; gap: 6px; }
+/* 사진 옆 버튼 3개: 작고 얇게, 한 줄로 */
+.sheet-photo-btns .sheet-btn {
   display: inline-block; width: auto; padding: 10px 16px; border: none; border-radius: 12px; cursor: pointer; text-align: center;
   background: var(--accent); color: var(--ink); font-family: inherit; font-size: 14px; font-weight: 300;
 }
@@ -378,3 +380,40 @@ textarea {
   width: auto; flex: none; padding: 2px 6px; background: none; border: 0; border-radius: 6px;
   color: #8a7440; font-size: 13px; line-height: 1;
 }
+
+/* 사진 위치·확대 맞추기 (편집 창) */
+.adjust-inner { display: grid; gap: 8px; }
+.adjust-inner .sheet-note { margin: 0; }
+.crop-stage {
+  position: relative; overflow: hidden; width: 100%; height: 100%; border-radius: 14px;
+  background: #2a2a2e; cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none;
+}
+.crop-stage.dragging { cursor: grabbing; }
+.crop-img { position: absolute; max-width: none; pointer-events: none; -webkit-user-drag: none; }
+/* 칸 틀: 바깥은 어둡게, 안은 밝게 */
+.crop-frame {
+  position: absolute; pointer-events: none; border-radius: 10px;
+  box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.95), 0 0 0 9999px rgba(20, 20, 24, 0.55);
+}
+.crop-frame.round { border-radius: 50%; }
+.adjust-zoom { display: flex; justify-content: flex-end; }
+.adjust-zoom span { font-size: 12px; color: var(--sub); flex: none; }
+.adjust-zoom input[type="range"] { flex: 1; accent-color: var(--accent-deep); border: 0; padding: 0; background: none; outline: none; }
+.adjust-reset { width: auto; flex: none; padding: 6px 12px; font-size: 12px; }
+
+/* 사진 맞추기 전체 화면 */
+.cropper {
+  position: fixed; inset: 0; z-index: 100; background: #141416; color: #fff;
+  display: flex; flex-direction: column; padding: max(12px, env(safe-area-inset-top)) 12px max(16px, env(safe-area-inset-bottom));
+}
+.cropper-bar { display: flex; align-items: center; justify-content: space-between; padding: 4px 4px 12px; }
+.cropper-title { font-size: 15px; font-weight: 400; }
+.cropper-btn {
+  width: auto; padding: 8px 14px; border-radius: 999px; background: rgba(255, 255, 255, 0.12);
+  color: #fff; font-size: 14px; font-weight: 300;
+}
+.cropper-btn.strong { background: var(--accent); color: var(--ink); font-weight: 400; }
+.cropper-body { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 12px; }
+.cropper-body .crop-stage { flex: 1; min-height: 0; border-radius: 16px; background: #000; }
+.cropper-body .adjust-reset { background: rgba(255, 255, 255, 0.12); border: 0; color: #fff; }
+.sheet-thumb { cursor: pointer; }
