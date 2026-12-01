@@ -8,24 +8,24 @@
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
-  <!-- 점검 시간 안내: 2026-12-01 오전 11시~오후 1시(한국 시간)에만 화면을 막음. 시간이 지나면 저절로 풀림 -->
+  <!-- 점검 시간 안내: 2026-12-01 오전 11시~오후 1시 30분(한국 시간)에만 화면을 막음. 시간이 지나면 저절로 풀림 -->
   <div id="maintenance" class="maintenance" hidden>
     <div class="maintenance-box">
       <p class="maintenance-emoji">🛠</p>
       <h2>잠시 점검 중이에요</h2>
-      <p>오늘 <b>오전 11시 ~ 오후 1시</b> (한국 시간)<br>이미지 저장 기능을 고치고 있어요</p>
-      <p class="maintenance-sub">점검 후 작성 내용이 초기화돼요<br>오후 1시 이후에 다시 와주세요!</p>
+      <p>오늘 <b>오전 11시 ~ 오후 1시 30분</b> (한국 시간)<br>이미지 저장 기능을 고치고 있어요</p>
+      <p class="maintenance-sub">점검 후 작성 내용이 초기화돼요<br>오후 1시 30분 이후에 다시 와주세요!</p>
     </div>
   </div>
   <!-- 점검 전 미리 알림 (11시 전까지 들어올 때마다 맨 위에 뜸) -->
   <div id="maintenanceNotice" class="mt-notice" hidden>
-    <span>📢 <b>12/1(화) 오전 11시~오후 1시</b> 점검 예정! 점검 후엔 작성 내용이 초기화될 수 있으니 미리 이미지로 저장해 주세요</span>
+    <span>📢 <b>12/1(화) 오전 11시~오후 1시 30분</b> 점검 예정! 점검 후엔 작성 내용이 초기화될 수 있으니 미리 이미지로 저장해 주세요</span>
     <button type="button" class="mt-notice-close" aria-label="알림 닫기">✕</button>
   </div>
   <script>
     (function () {
       var start = Date.UTC(2026, 11, 1, 2, 0); // 12/1 11:00 KST
-      var end = Date.UTC(2026, 11, 1, 4, 0); // 12/1 13:00 KST
+      var end = Date.UTC(2026, 11, 1, 4, 30); // 12/1 13:30 KST
       var box = document.getElementById("maintenance");
       // 점검 시작(11시) 이후 처음 들어오면 작성 내용 한 번만 초기화 (덕질·스포츠 둘 다)
       try {
@@ -56,7 +56,7 @@
         if (sessionStorage.getItem("mt-pass") === "1") return;
       } catch (e) {}
       check();
-      timer = setInterval(check, 30000); // 오후 1시 되면 새로고침 없이도 풀림
+      timer = setInterval(check, 30000); // 오후 1시 30분 되면 새로고침 없이도 풀림
       // 테스트용 통과 키: 주소 ?key=... 값을 SHA-256으로 바꿔서 비교 (코드에는 키 원문이 없음)
       var key = new URLSearchParams(location.search).get("key");
       if (key && window.crypto && crypto.subtle) {
