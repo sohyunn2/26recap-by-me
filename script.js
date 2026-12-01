@@ -1423,6 +1423,14 @@ function scheduleImage() {
   }, 800);
 }
 
+// 테스트 키로 들어온 사람(개발자)에게만 오류 내용을 같이 보여줌 → 아이폰에서 원인 파악용
+function debugInfo(msg) {
+  try {
+    return sessionStorage.getItem("mt-pass") === "1" ? "\n[" + msg + "]" : "";
+  } catch {
+    return "";
+  }
+}
 $("saveBtn").addEventListener("click", async () => {
   let blob;
   try {
@@ -1430,12 +1438,12 @@ $("saveBtn").addEventListener("click", async () => {
   } catch (e) {
     console.error(e);
     imagePromise = null;
-    toast("이미지를 못 만들었어, 한 번 더 눌러줘");
+    toast("이미지를 못 만들었어, 한 번 더 눌러줘" + debugInfo("오류: " + ((e && (e.name + " " + e.message)) || e)), 8000);
     return;
   }
   if (!blob) {
     imagePromise = null;
-    toast("이미지를 못 만들었어, 한 번 더 눌러줘");
+    toast("이미지를 못 만들었어, 한 번 더 눌러줘" + debugInfo("빈 파일 (그림판 만들기 실패)"), 8000);
     return;
   }
   const fileName = `2026_${TEXT.file}${state.me.nick ? "_" + state.me.nick : ""}.png`;
