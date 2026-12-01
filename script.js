@@ -935,7 +935,7 @@ function field(label, value, { placeholder = "", max = 0, type = "text", inputMo
   return wrap;
 }
 
-// ----- 경기 결과 (스포츠 버전 직관): 야구·농구·배구 남녀·축구 K리그1 -----
+// ----- 경기 결과 (스포츠 버전 직관): 야구·농구(KBL·WKBL)·배구 남녀·축구 K리그1 -----
 // data/*.json: 날짜별 경기 목록 (tools/kbo_build.py, tools/sports_build.py로 만든 파일)
 const LEAGUES = [
   { id: "kbo", label: "KBO", file: "data/kbo-2026.json", teams: ["SSG", "LG", "KT", "NC", "두산", "KIA", "롯데", "삼성", "한화", "키움"] },
@@ -943,6 +943,7 @@ const LEAGUES = [
   { id: "vm", label: "V-리그 남자부", file: "data/vleague-m-2026.json" },
   { id: "vw", label: "V-리그 여자부", file: "data/vleague-w-2026.json" },
   { id: "k1", label: "K리그1", file: "data/kleague1-2026.json" },
+  { id: "wkbl", label: "WKBL", file: "data/wkbl-2026.json" },
 ];
 const leagueOf = (id) => LEAGUES.find((l) => l.id === id) || LEAGUES[0];
 const leagueData = {};
@@ -974,6 +975,8 @@ const TEAM_FULL = {
   k1: { 강원: "강원FC", 광주: "광주FC", 김천: "김천 상무", 대전: "대전 하나 시티즌", 부천: "부천FC1995",
         서울: "FC서울", 안양: "FC안양", 울산: "울산 HD", 인천: "인천 유나이티드", 전북: "전북 현대 모터스",
         제주: "제주SK FC", 포항: "포항 스틸러스" },
+  wkbl: { KB스타즈: "청주 KB스타즈", 삼성생명: "용인 삼성생명 블루밍스", 신한은행: "인천 신한은행 에스버드",
+          우리은행: "아산 우리은행 우리WON", 하나은행: "부천 하나은행", "BNK 썸": "부산 BNK 썸" },
 };
 const fullTeamName = (league, team) => (team ? (TEAM_FULL[league] || {})[team] || team : "");
 

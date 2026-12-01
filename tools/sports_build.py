@@ -70,3 +70,33 @@ for lg, out in (("1", "data/kleague1-2026.json"),):
             elif "승강" in meet or "플레이오프" in meet: g["series"] = "post"; g["note"] = "승강PO" if "승강" in meet else "PO"
             kl.setdefault(day, []).append(g)
     save(out, kl)
+
+# ---- 농구 WKBL (여자프로농구) ----
+# data/raw/wkbl-*.html (tools/wkbl_fetch.sh로 받은 일정 목록 HTML) → data/wkbl-2026.json. 점수 있는 경기만.
+# game_type 01 = 정규리그, 10 = 올스타(가상 팀이라 뺌), 그 외 = 플레이오프·챔프전
+import re, html as _html
+wk, seen = {}, set()
+for path in sorted(glob.glob("data/raw/wkbl-0*.html")):
+    t = open(path, encoding="utf-8", errors="ignore").read()
+    for m in re.finditer(r'<tr id="(\d{8})"[^>]*>(.*?)</tr>', t, re.S):
+        ymd, row = m.groups()
+        if not ymd.startswith("2026"): continue
+        names = re.findall(r'class="team_name[^"]*"[^>]*>([^<]+)<', row)
+        scores = re.findall(r'class="txt_score"[^>]*>\s*(\d+)\s*<', row)
+        if len(names) < 2 or len(scores) < 2: continue  # 아직 안 한 경기
+        tds = re.findall(r'<td[^>]*>(.*?)</td>', row, re.S)
+        clean = lambda s: _html.unescape(re.sub(r"<[^>]+>", " ", s)).split()
+        stadium = " ".join(clean(tds[2])) if len(tds) > 2 else ""
+        tm = " ".join(clean(tds[3])) if len(tds) > 3 else ""
+        gt = re.search(r"game_type=(\d+)", row); gn = re.search(r"game_no=(\d+)", row)
+        gtype = gt.group(1) if gt else "01"
+        if gtype == "10": continue  # 올스타전
+        key = (ymd, gtype, gn.group(1) if gn else names[0] + names[1])
+        if key in seen: continue
+        seen.add(key)
+        # WKBL 목록은 홈팀이 앞에 나옴 (HTML의 away/home 클래스는 반대로 붙어 있음 — 경기장으로 확인)
+        g = {"away": names[1].strip(), "home": names[0].strip(), "as": int(scores[1]), "hs": int(scores[0]),
+             "stadium": stadium, "series": "regular" if gtype == "01" else "post", "_t": tm}
+        if gtype != "01": g["note"] = "PO"  # 챔프전 구분은 플레이오프 데이터 받은 뒤에
+        wk.setdefault(f"{ymd[:4]}-{ymd[4:6]}-{ymd[6:]}", []).append(g)
+save("data/wkbl-2026.json", wk)
